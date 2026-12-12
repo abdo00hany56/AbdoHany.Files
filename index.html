@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AbdoHany.Files — الأرشيف الأكاديمي ومساحة مهام المذاكرة لطلاب علوم الحاسب، كلية العلوم، جامعة طنطا." />
+  <title>AbdoHany.Files :: أرشيف علوم الحاسب — جامعة طنطا</title>
+
+  <!-- Fonts: Cairo (Arabic UI) & JetBrains Mono (Code tags, counters, badges) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Skip to content -->
+  <a class="skip-link" href="#main-content">انتقل إلى المحتوى</a>
+
+  <!-- =====================================================================
+       Top Navigation Bar — 5 Always-Visible Student Tabs + Compact Controls
+       ===================================================================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brand-home-link" aria-label="AbdoHany.Files الرئيسية">
+        <span class="brand-glyph mono-tag" aria-hidden="true">&lt;/&gt;</span>
+        <span class="brand-text">
+          <span class="brand-title">AbdoHany<span class="brand-dot">.Files</span></span>
+          <span class="brand-sub">CS Tanta :: Study Archive</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="التنقل الرئيسي">
+        <button type="button" class="nav-tab is-active" data-view-tab="home">
+          <span class="nav-emoji" aria-hidden="true">🏠</span>
+          <span>الرئيسية</span>
+        </button>
+        <button type="button" class="nav-tab" data-view-tab="levels">
+          <span class="nav-emoji" aria-hidden="true">🎓</span>
+          <span>المراحل الدراسية</span>
+        </button>
+        <button type="button" class="nav-tab" data-view-tab="todo">
+          <span class="nav-emoji" aria-hidden="true">✅</span>
+          <span>مهامي</span>
+          <span class="nav-badge mono-num" id="nav-todo-badge">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-view-tab="leaderboard">
+          <span class="nav-emoji" aria-hidden="true">🏆</span>
+          <span>المتصدرين</span>
+        </button>
+        <button type="button" class="nav-tab" data-view-tab="more">
+          <span class="nav-emoji" aria-hidden="true">🧰</span>
+          <span>المزيد</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="header-user-widget" id="header-user-widget"></div>
+        <button
+          type="button"
+          class="theme-toggle"
+          id="theme-toggle-btn"
+          aria-label="تبديل الوضع الليلي والنهاري"
+          title="تبديل المظهر (فاتح / داكن)"
+        >
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       Main Workspace (5-Tab Student Experience)
+       ===================================================================== -->
+  <main id="main-content" class="container main-workspace">
+
+    <!-- ===================================================================
+         TAB 1: 🏠 الرئيسية (Home)
+         =================================================================== -->
+    <section id="home-view" class="workspace-view is-active" aria-label="الرئيسية">
+      <div class="hero hero--tab" id="top">
+        <div class="hero-grid">
+          <div class="hero-content">
+            <div class="hero-kicker">
+              <span class="mono-tag">{ ... }</span>
+              <span>كلية العلوم — قسم علوم الحاسب | جامعة طنطا</span>
+            </div>
+            <h1 class="hero-title">
+              أرشيف <span class="highlight">AbdoHany.Files</span> الدراسي
+              <span class="hero-subtitle-inline">ملفاتك، شروحاتك، اختباراتك، ومهام مذاكرتك في مكان واحد.</span>
+            </h1>
+            <p class="hero-desc">
+              مكتبة أكاديمية منظمة لطلاب علوم الحاسب بجميع المستويات والفصول الدراسية — تضم ملفات الشرح والحل،
+              داتا الدكاترة الرسمية، والاختبارات التفاعلية مع مساحة مهام ذكية تتابع فيها إنجازك لحظة بلحظة.
+            </p>
+
+            <div class="hero-notice">
+              <span class="mono-tag notice-code">:: NOTE</span>
+              <span>هذه الملفات مجهود طلابي شخصي مساعد بجانب المحاضرات الرسمية والسكاشن، ولا تغني عنها.</span>
+            </div>
+
+            <div class="hero-cta-row">
+              <button type="button" class="btn btn-primary" id="hero-browse-btn">
+                <span>استكشف المراحل الدراسية</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              </button>
+              <a
+                href="https://chat.whatsapp.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-teal"
+                id="whatsapp-cta-hero"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                <span>انضم لجروب تحديثات الواتساب</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Live Dynamic Counters Card -->
+          <aside class="hero-stats-panel" aria-label="إحصائيات الأرشيف والمذاكرة">
+            <div class="stats-panel-header">
+              <span class="mono-tag">&lt;live_metrics /&gt;</span>
+              <span class="stats-active-label" id="active-context-label">المستوى الثاني • الترم الأول</span>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <span class="stat-label">المواد المتاحة</span>
+                <strong class="stat-value mono-num" id="stat-subjects">0</strong>
+                <span class="stat-hint" id="stat-subjects-hint">في الأرشيف الكلي</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">إجمالي الملفات</span>
+                <strong class="stat-value mono-num" id="stat-files">0</strong>
+                <span class="stat-hint">شرح، حل، داتا الدكاترة</span>
+              </div>
+              <div class="stat-card stat-card--accent">
+                <span class="stat-label">المهام المنجزة</span>
+                <strong class="stat-value mono-num" id="stat-completed-tasks">0</strong>
+                <span class="stat-hint" id="stat-tasks-ratio">من أصل 0 مهمة</span>
+              </div>
+            </div>
+            <div class="study-tip-banner" id="hero-study-tip">
+              <span class="mono-tag tip-badge">TIP::</span>
+              <p id="hero-tip-text">طبّق الكود بيدك فور مذاكرة أي مفهوم نظري.</p>
+              <button type="button" class="icon-btn" id="next-tip-btn" title="نصيحة أخرى" aria-label="تحديث النصيحة">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Quick Course Shortcuts -->
+      <section class="home-shortcuts-section" aria-label="اختصارات المواد السريعة">
+        <div class="section-head-row">
+          <div>
+            <span class="mono-tag">:: QUICK_SHORTCUTS</span>
+            <h2>اختصارات سريعة للمقررات والمستويات</h2>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="home-open-levels-btn">عرض كل المراحل</button>
+        </div>
+        <div class="home-shortcuts-grid" id="home-shortcuts-grid"></div>
+      </section>
+    </section>
+
+    <!-- ===================================================================
+         TAB 2: 🎓 المراحل الدراسية (Academic Levels)
+         =================================================================== -->
+    <section id="levels-view" class="workspace-view" aria-label="المراحل الدراسية" hidden>
+      <!-- Level & Term Sub-Tabs -->
+      <div class="controls-card" id="archive-controls">
+        <div class="selectors-row">
+          <div class="selector-group">
+            <span class="selector-label">
+              <span class="mono-tag">01::</span> المرحلة الدراسية
+            </span>
+            <div class="pill-group" id="level-pills" role="tablist" aria-label="اختيار المستوى الدراسي"></div>
+          </div>
+
+          <div class="selector-group">
+            <span class="selector-label">
+              <span class="mono-tag">02::</span> الفصل الدراسي
+            </span>
+            <div class="pill-group" id="term-pills" role="tablist" aria-label="اختيار الترم الدراسي"></div>
+          </div>
+        </div>
+
+        <!-- 3 Default Category Pages + Any Custom Admin Pages -->
+        <div class="category-pages-bar">
+          <span class="selector-label">
+            <span class="mono-tag">03::</span> أقسام الترم
+          </span>
+          <div class="category-pages-nav" id="category-pages-nav" role="tablist" aria-label="أقسام الفصل الدراسي"></div>
+        </div>
+      </div>
+
+      <!-- Category Page 1: 📚 الملفات (Explanation + Solution files) -->
+      <div id="cat-panel-files" class="category-panel">
+        <div class="controls-card controls-card--compact">
+          <div class="search-filter-row">
+            <div class="search-box">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input
+                type="search"
+                id="global-search-input"
+                class="search-input"
+                placeholder="ابحث باسم المادة، عنوان الملف، أو كلمة مفتاحية (مثل: Pointers, 61, OOP)..."
+                aria-label="بحث فوري في الملفات"
+              />
+              <kbd class="search-kbd mono-tag" title="اضغط / للتركيز السريع">/</kbd>
+            </div>
+
+            <div class="dropdown-filters">
+              <select id="subject-filter-select" class="filter-select" aria-label="تصفية حسب المادة">
+                <option value="all">كل المواد في هذا الاختيار</option>
+              </select>
+
+              <select id="section-filter-select" class="filter-select" aria-label="تصفية حسب نوع الملف">
+                <option value="all">الكل (شرح + حل)</option>
+                <option value="explain">ملفات الشرح فقط</option>
+                <option value="solution">ملفات الحل وبنوك الأسئلة فقط</option>
+              </select>
+
+              <label class="search-all-toggle" title="توسيع البحث ليشمل جميع المستويات والترمات">
+                <input type="checkbox" id="search-all-levels-toggle" />
+                <span>بحث في كل المستويات</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-bar">
+          <div class="results-summary" id="results-summary">جاري تحميل المواد...</div>
+          <button type="button" class="btn btn-ghost btn-sm is-hidden" id="reset-filters-btn">
+            إعادة ضبط البحث
+          </button>
+        </div>
+
+        <div id="subjects-container" class="subjects-grid"></div>
+      </div>
+
+      <!-- Category Page 2: 🧠 الاختبارات التفاعلية -->
+      <div id="cat-panel-quizzes" class="category-panel" hidden>
+        <div id="quizzes-widget-container"></div>
+      </div>
+
+      <!-- Category Page 3: 👨‍🏫 داتا الدكاترة -->
+      <div id="cat-panel-doctors" class="category-panel" hidden>
+        <div id="doctors-container" class="subjects-grid"></div>
+      </div>
+
+      <!-- Dynamic Custom Category Pages added by Admin -->
+      <div id="cat-panel-custom" class="category-panel" hidden>
+        <div id="custom-page-container"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 3: ✅ مهامي (To-Do List)
+         =================================================================== -->
+    <section id="todo-view" class="workspace-view" aria-label="مهامي" hidden>
+      <div class="todo-page-layout">
+        <div class="todo-main-col">
+          <div id="todo-widget-container"></div>
+        </div>
+
+        <aside class="todo-side-col">
+          <div class="side-info-card">
+            <span class="mono-tag">:: WORKFLOW</span>
+            <h3>كيف تستفيد من مساحة المذاكرة؟</h3>
+            <ul class="tips-checklist">
+              <li>اضغط <strong>«+ أضف لمهامي»</strong> على أي ملف شرح أو حل لإضافته بنقرة واحدة.</li>
+              <li>تُحفظ مهامك محلياً في متصفحك وتتم مزامنتها سحابياً فور تسجيل الدخول لحسابك.</li>
+              <li>نسبة إنجازك هنا تحدد ترتيبك في <strong>لوحة المتصدرين</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="side-info-card">
+            <span class="mono-tag">:: QUICK_DRAWER</span>
+            <h3>متابعة سريعة أثناء التصفح</h3>
+            <p class="muted-text">
+              يمكنك فتح درج المهام السريع في أي وقت عبر الزر العائم أسفل الشاشة دون مغادرة المادة التي تدرسها.
+            </p>
+            <button type="button" class="btn btn-outline btn-sm" id="open-todo-drawer-btn" style="margin-top:0.5rem;">
+              فتح الدرج السريع
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 4: 🏆 المتصدرين (Leaderboard)
+         =================================================================== -->
+    <section id="leaderboard-view" class="workspace-view" aria-label="المتصدرين" hidden>
+      <div id="leaderboard-widget-container" class="leaderboard-container"></div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 5: 🧰 المزيد (More)
+         =================================================================== -->
+    <section id="more-view" class="workspace-view" aria-label="المزيد" hidden>
+      <div class="controls-card more-nav-card">
+        <div class="section-head-row" style="margin-bottom:0.75rem;">
+          <div>
+            <span class="mono-tag">:: STUDENT_UTILITIES</span>
+            <h2 style="margin:0.15rem 0 0;font-size:1.25rem;">أدوات ومعلومات إضافية</h2>
+          </div>
+        </div>
+        <div class="more-subtabs" id="more-subtabs" role="tablist" aria-label="أقسام المزيد">
+          <button type="button" class="more-subtab is-active" data-more-tab="schedule">
+            <span>📅</span>
+            <span>جدول المواعيد وعداد الامتحانات</span>
+          </button>
+          <button type="button" class="more-subtab" data-more-tab="bookmarks">
+            <span>🔖</span>
+            <span>المحفوظات</span>
+            <span class="nav-badge mono-num" id="more-bookmarks-count">0</span>
+          </button>
+          <button type="button" class="more-subtab" data-more-tab="faq">
+            <span>❓</span>
+            <span>الأسئلة والتبليغات</span>
+          </button>
+          <button type="button" class="more-subtab" data-more-tab="about">
+            <span>ℹ️</span>
+            <span>عن المبادرة</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="more-content-container"></div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       Floating Quick To-Do Button & Slide-Over Drawer
+       ===================================================================== -->
+  <button
+    type="button"
+    class="fab-todo"
+    id="fab-todo-btn"
+    aria-label="فتح قائمة مهام المذاكرة السريعة"
+    title="قائمة مذاكرتي السريعة"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+    <span class="fab-label">مهامي</span>
+    <span class="fab-badge mono-num" id="fab-todo-count">0</span>
+  </button>
+
+  <div class="drawer-backdrop" id="todo-drawer-backdrop" hidden></div>
+  <aside class="todo-drawer" id="todo-drawer" aria-hidden="true" aria-label="درج المهام السريع">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <span class="mono-tag">&lt;QuickTodo /&gt;</span>
+        <h2>مذاكرتي السريعة</h2>
+      </div>
+      <button type="button" class="icon-btn" id="close-todo-drawer-btn" aria-label="إغلاق الدرج">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="todo-drawer-container"></div>
+  </aside>
+
+  <!-- =====================================================================
+       PDF / Resource Preview Modal
+       ===================================================================== -->
+  <div class="modal-overlay" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title" hidden>
+    <div class="modal-dialog modal-dialog--xl">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-breadcrumbs mono-tag" id="preview-modal-meta">CS-201 :: شرح</div>
+          <h2 id="preview-modal-title" class="modal-title">معاينة الملف</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="preview-modal" aria-label="إغلاق المعاينة">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body preview-modal-body">
+        <p class="preview-description" id="preview-modal-desc"></p>
+
+        <div class="preview-frame-wrap" id="preview-frame-wrap">
+          <iframe
+            id="preview-iframe"
+            title="معاينة المستند"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+          ></iframe>
+          <div class="preview-fallback" id="preview-fallback" hidden>
+            <div class="mono-tag">{ external_resource }</div>
+            <p>هذا المورد عبارة عن رابط خارجي أو مستودع كود لا يدعم العرض المباشر داخل الإطار.</p>
+            <a id="preview-fallback-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              فتح المورد في تبويب جديد
+            </a>
+          </div>
+        </div>
+
+        <!-- Inline Report Issue Panel (Hidden until clicked) -->
+        <form class="report-panel" id="report-issue-form" hidden>
+          <div class="report-panel-head">
+            <strong>بلّغ عن خطأ، رابط معطّل، أو استفسار في هذا الملف</strong>
+            <button type="button" class="btn btn-ghost btn-sm" id="cancel-report-btn">إلغاء</button>
+          </div>
+          <textarea
+            id="report-issue-text"
+            class="todo-input"
+            rows="2"
+            placeholder="اكتب ملاحظتك باختصار (مثال: صفحة 14 بها خطأ مطبعي أو الرابط لا يعمل)..."
+            required
+          ></textarea>
+          <div class="report-panel-actions">
+            <button type="submit" class="btn btn-teal btn-sm">إرسال الملاحظة عبر واتساب</button>
+            <button type="button" class="btn btn-outline btn-sm" id="copy-report-btn">نسخ نص البلاغ</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer preview-modal-footer">
+        <div class="modal-footer-group">
+          <a id="preview-download-btn" href="#" target="_blank" rel="noopener noreferrer" download class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>تحميل مباشر</span>
+          </a>
+          <a id="preview-newtab-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            <span>فتح في تبويب جديد</span>
+          </a>
+          <button type="button" class="btn btn-teal" id="preview-add-todo-btn">
+            <span>+ أضف لمهامي</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-sm report-trigger-btn" id="toggle-report-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+          <span>بلّغ عن خطأ أو سؤال</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Student Auth Modal (Login / Sign Up)
+       ===================================================================== -->
+  <div class="modal-overlay" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-breadcrumbs mono-tag">&lt;StudentAccount /&gt;</div>
+          <h2 id="auth-modal-title" class="modal-title">حساب الطالب والمزامنة السحابية</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="auth-modal" aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body auth-modal-body">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab is-active" data-auth-tab="login">تسجيل الدخول</button>
+          <button type="button" class="auth-tab" data-auth-tab="signup">إنشاء حساب جديد</button>
+        </div>
+
+        <div class="cloud-config-banner" id="auth-cloud-banner">
+          <svg class="cloud-config-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+          <div>
+            <strong>المزامنة السحابية جاهزة:</strong>
+            <span id="auth-cloud-status-text">يعمل حالياً بمحرك التخزين السحابي المحلي التجريبي (يمكنك ربط Firebase أو Supabase عبر <code>js/auth-cloud.js</code>).</span>
+          </div>
+        </div>
+
+        <div class="badge-wrong" id="auth-error-box" hidden style="padding: 0.65rem 0.9rem; border-radius: var(--radius-md); font-size: 0.86rem;"></div>
+
+        <!-- Login Form -->
+        <form class="auth-form" id="auth-form-login" data-auth-panel="login">
+          <div class="form-field">
+            <label for="login-email">البريد الإلكتروني</label>
+            <input type="email" id="login-email" name="email" class="todo-input" placeholder="student@tanta.edu.eg" required dir="ltr" />
+          </div>
+          <div class="form-field">
+            <label for="login-password">كلمة المرور</label>
+            <input type="password" id="login-password" name="password" class="todo-input" placeholder="••••••••" required dir="ltr" />
+          </div>
+          <button type="submit" class="btn btn-primary">تسجيل الدخول</button>
+
+          <div class="social-login-separator">أو</div>
+          <button type="button" class="btn-google" id="google-signin-btn-login">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+            <span>المتابعة بحساب Google</span>
+          </button>
+        </form>
+
+        <!-- Sign Up Form -->
+        <form class="auth-form" id="auth-form-signup" data-auth-panel="signup" hidden>
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="signup-name">الاسم الكامل</label>
+              <input type="text" id="signup-name" name="displayName" class="todo-input" placeholder="مثال: أحمد محمود" required />
+            </div>
+            <div class="form-field">
+              <label for="signup-level">المستوى الدراسي</label>
+              <select id="signup-level" name="academicLevel" class="todo-select" required></select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="signup-email">البريد الإلكتروني</label>
+            <input type="email" id="signup-email" name="email" class="todo-input" placeholder="student@tanta.edu.eg" required dir="ltr" />
+          </div>
+          <div class="form-field">
+            <label for="signup-password">كلمة المرور (6 أحرف على الأقل)</label>
+            <input type="password" id="signup-password" name="password" class="todo-input" placeholder="••••••••" minlength="6" required dir="ltr" />
+          </div>
+          <label class="toggle-switch-label">
+            <div class="toggle-switch-info">
+              <span class="toggle-switch-title">إظهار اسمي في لوحة المتصدرين</span>
+              <span class="toggle-switch-desc">عند الإيقاف، سيظهر اسمك كـ «طالب مجهول (Anonymous)» مع الاحتفاظ بترتيبك.</span>
+            </div>
+            <input type="checkbox" name="showNameOnLeaderboard" class="switch-input" checked />
+            <span class="switch-slider" aria-hidden="true"></span>
+          </label>
+          <button type="submit" class="btn btn-primary">إنشاء الحساب وبدء المزامنة</button>
+
+          <div class="social-login-separator">أو</div>
+          <button type="button" class="btn-google" id="google-signin-btn-signup">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+            <span>التسجيل السريع بحساب Google</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Student Profile & Privacy Settings Modal
+       ===================================================================== -->
+  <div class="modal-overlay" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-breadcrumbs mono-tag">&lt;ProfileSettings /&gt;</div>
+          <h2 id="profile-modal-title" class="modal-title">ملف الطالب وإعدادات الخصوصية</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="profile-modal" aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body auth-modal-body">
+        <div class="summary-metrics" id="profile-stats-summary">
+          <div class="summary-metric">
+            <span class="stat-label">نسبة إنجاز المهام</span>
+            <strong class="mono-num" id="profile-stat-rate">0%</strong>
+          </div>
+          <div class="summary-metric">
+            <span class="stat-label">المهام المنجزة</span>
+            <strong class="mono-num" id="profile-stat-tasks">0/0</strong>
+          </div>
+          <div class="summary-metric">
+            <span class="stat-label">دقة الاختبارات</span>
+            <strong class="mono-num" id="profile-stat-quiz">0%</strong>
+          </div>
+        </div>
+
+        <form class="auth-form" id="profile-settings-form">
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="profile-display-name">الاسم الظاهر</label>
+              <input type="text" id="profile-display-name" name="displayName" class="todo-input" required />
+            </div>
+            <div class="form-field">
+              <label for="profile-academic-level">المستوى الدراسي</label>
+              <select id="profile-academic-level" name="academicLevel" class="todo-select" required></select>
+            </div>
+          </div>
+
+          <label class="toggle-switch-label">
+            <div class="toggle-switch-info">
+              <span class="toggle-switch-title">إظهار اسمي في لوحة المتصدرين</span>
+              <span class="toggle-switch-desc">عند التفعيل: يظهر اسمك ومستواك. عند الإيقاف: يظهر «طالب مجهول (Anonymous)».</span>
+            </div>
+            <input type="checkbox" id="profile-privacy-toggle" name="showNameOnLeaderboard" class="switch-input" />
+            <span class="switch-slider" aria-hidden="true"></span>
+          </label>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-top:0.25rem;">
+            <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+            <button type="button" class="btn btn-ghost" id="profile-signout-btn" style="color:var(--danger);">تسجيل الخروج</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Toast Notification Container
+       ===================================================================== -->
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       Footer (Read-Only Student Footer)
+       ===================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand-col">
+        <div class="brand">
+          <span class="brand-glyph mono-tag" aria-hidden="true">&lt;/&gt;</span>
+          <span class="brand-title">AbdoHany<span class="brand-dot">.Files</span></span>
+        </div>
+        <p class="footer-desc">
+          مبادرة طلابية مفتوحة لخدمة طلاب قسم علوم الحاسب — كلية العلوم، جامعة طنطا.
+          جميع المذكرات والملفات مجهود شخصي مساعد بجانب المحاضرات الرسمية.
+        </p>
+      </div>
+
+      <div class="footer-tips-col">
+        <span class="mono-tag footer-heading">:: STUDY_REMINDER</span>
+        <p class="footer-tip-quote" id="footer-tip-quote">
+          ابدأ بحل امتحانات السنوات السابقة بعد الانتهاء من 70% من المنهج لاكتشاف نمط الأسئلة المتكرر.
+        </p>
+      </div>
+
+      <div class="footer-cta-col">
+        <span class="mono-tag footer-heading">:: COMMUNITY</span>
+        <a
+          href="https://chat.whatsapp.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-teal btn-sm"
+          id="whatsapp-cta-footer"
+        >
+          جروب تحديثات AbdoHany.Files
+        </a>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <span>صُنع بعناية لطلاب CS — جامعة طنطا</span>
+      <span class="mono-tag">v3.0 :: Student Tab Workspace</span>
+    </div>
+  </footer>
+
+  <!-- Modular Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/quizzes-data.js"></script>
+  <script src="js/todo.js"></script>
+  <script src="js/quizzes.js"></script>
+  <script src="js/auth-cloud.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

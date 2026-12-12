@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AbdoHany.Files :: لوحة إدارة المحتوى (Admin)</title>
+
+  <!-- Fonts: Cairo & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="العودة لواجهة الطالب">
+        <span class="brand-glyph mono-tag" aria-hidden="true">&lt;/&gt;</span>
+        <span class="brand-text">
+          <span class="brand-title">AbdoHany<span class="brand-dot">.Admin</span></span>
+          <span class="brand-sub">Content &amp; Curriculum Manager</span>
+        </span>
+      </a>
+
+      <div class="header-actions">
+        <a href="index.html" class="btn btn-outline btn-sm">عرض واجهة الطالب</a>
+        <span id="admin-user-badge" class="subject-context-pill" hidden></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="admin-signout-btn" hidden style="color:var(--danger);">
+          تسجيل الخروج
+        </button>
+        <button
+          type="button"
+          class="theme-toggle"
+          id="theme-toggle-btn"
+          aria-label="تبديل الوضع الليلي والنهاري"
+        >
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-workspace">
+    <!-- ===================================================================
+         ADMIN AUTH GATE
+         =================================================================== -->
+    <section id="admin-auth-gate" class="admin-gate-wrap">
+      <div class="admin-gate-card">
+        <span class="mono-tag">&lt;AdminGate /&gt;</span>
+        <h1 style="margin:0.35rem 0 0.4rem;font-size:1.45rem;">تسجيل دخول المشرف</h1>
+        <p class="muted-text" style="margin:0 0 1rem;font-size:0.9rem;">
+          هذه الصفحة مخصصة لإدارة المواد، الملفات، داتا الدكاترة، الأقسام المخصصة، الاختبارات، وجداول الامتحانات.
+        </p>
+
+        <div class="badge-wrong" id="admin-auth-error" hidden style="padding:0.65rem 0.9rem;border-radius:var(--radius-md);margin-bottom:0.85rem;font-size:0.86rem;"></div>
+
+        <form id="admin-login-form" class="auth-form">
+          <div class="form-field">
+            <label for="admin-email">بريد المشرف</label>
+            <input type="email" id="admin-email" name="email" class="todo-input" placeholder="admin@abdohany.files" required dir="ltr" />
+          </div>
+          <div class="form-field">
+            <label for="admin-password">كلمة المرور</label>
+            <input type="password" id="admin-password" name="password" class="todo-input" placeholder="••••••••" required dir="ltr" />
+          </div>
+          <button type="submit" class="btn btn-primary">دخول لوحة الإدارة</button>
+        </form>
+
+        <div class="social-login-separator">أو</div>
+        <button type="button" class="btn-google" id="admin-google-btn">
+          <span>تسجيل الدخول بحساب Google المصرّح له</span>
+        </button>
+
+        <div class="cloud-config-banner" style="margin-top:1rem;">
+          <div>
+            <strong>ملاحظة الأمان السحابي:</strong>
+            <span style="font-size:0.82rem;">
+              عند ربط Firebase أو Supabase في <code>js/auth-cloud.js</code>، قم بتقييد قواعد الكتابة (Firestore Rules / RLS) على <code>uid</code> أو <code>email</code> المشرف المحدد في <code>ADMIN_CONFIG</code> داخل هذه الصفحة.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ADMIN WORKSPACE (Unlocked for Authorized Admin Only)
+         =================================================================== -->
+    <section id="admin-workspace" class="admin-workspace-card" hidden>
+      <div class="section-head-row">
+        <div>
+          <span class="mono-tag">:: ADMIN_DASHBOARD</span>
+          <h2>إدارة محتوى AbdoHany.Files</h2>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-teal btn-sm" id="copy-academic-js-btn">نسخ js/data.js</button>
+          <button type="button" class="btn btn-outline btn-sm" id="copy-quizzes-js-btn">نسخ js/quizzes-data.js</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="reset-all-data-btn" style="color:var(--danger);">استعادة البيانات الأصلية</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab is-active" data-admin-tab="files">📚 الملفات وداتا الدكاترة</button>
+        <button type="button" class="admin-tab" data-admin-tab="subjects">🎓 المواد الدراسية</button>
+        <button type="button" class="admin-tab" data-admin-tab="custom-pages">📂 أقسام مخصصة</button>
+        <button type="button" class="admin-tab" data-admin-tab="quizzes">🧠 الاختبارات التفاعلية</button>
+        <button type="button" class="admin-tab" data-admin-tab="schedules">📅 المواعيد والامتحانات</button>
+        <button type="button" class="admin-tab" data-admin-tab="export">💾 تصدير الكود</button>
+      </div>
+
+      <!-- TAB 1: Files & Doctors' Data -->
+      <div class="admin-panel" data-admin-panel="files">
+        <div class="admin-grid">
+          <div class="admin-form-col">
+            <form class="admin-form" id="admin-form-file">
+              <div class="form-field">
+                <label>اختر المادة</label>
+                <select name="subjectId" id="admin-file-subject" class="todo-select" required></select>
+              </div>
+              <div class="form-field">
+                <label>التصنيف المستهدف</label>
+                <select name="sectionCategory" class="todo-select" required>
+                  <option value="explain">📖 ملفات الشرح (داخل تبويب الملفات)</option>
+                  <option value="solution">✍️ ملفات الحل وبنوك الأسئلة (داخل تبويب الملفات)</option>
+                  <option value="doctors">👨‍🏫 داتا الدكاترة (سلايدات / محاضرات / مراجع)</option>
+                </select>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>عنوان الملف</label>
+                  <input type="text" name="title" class="todo-input" placeholder="مثال: Lecture 4 - Polymorphism" required />
+                </div>
+                <div class="form-field">
+                  <label>النوع</label>
+                  <select name="itemType" class="todo-select">
+                    <option value="pdf">ملف PDF</option>
+                    <option value="link">رابط خارجي / مرجع</option>
+                    <option value="repo">مستودع كود (Repo)</option>
+                    <option value="video">فيديو / محاضرة مسجلة</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>الوصف</label>
+                <textarea name="description" class="todo-input" rows="2" placeholder="وصف موجز لمحتوى الملف..."></textarea>
+              </div>
+              <div class="form-row-3">
+                <div class="form-field">
+                  <label>عدد الصفحات</label>
+                  <input type="number" name="pages" class="todo-input" placeholder="24" min="1" />
+                </div>
+                <div class="form-field">
+                  <label>الحجم / المدة</label>
+                  <input type="text" name="fileSize" class="todo-input" placeholder="2.4 MB" />
+                </div>
+                <div class="form-field">
+                  <label>شارة (Badge)</label>
+                  <input type="text" name="badge" class="todo-input" placeholder="جديد / مهم" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>رابط المعاينة (previewUrl)</label>
+                  <input type="url" name="previewUrl" class="todo-input" placeholder="https://..." required />
+                </div>
+                <div class="form-field">
+                  <label>رابط التحميل (downloadUrl)</label>
+                  <input type="url" name="downloadUrl" class="todo-input" placeholder="https://..." required />
+                </div>
+              </div>
+              <div class="form-field">
+                <label>الوسوم (مفصولة بفاصلة)</label>
+                <input type="text" name="tags" class="todo-input" placeholder="OOP, Slides, Midterm" />
+              </div>
+              <button type="submit" class="btn btn-primary">إضافة الملف للمادة</button>
+            </form>
+          </div>
+          <div class="admin-output-col">
+            <h3 style="margin:0 0 0.5rem;font-size:1rem;">الملفات الحالية في المادة المختارة</h3>
+            <div class="admin-items-list" id="admin-files-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Subjects per Level & Term -->
+      <div class="admin-panel" data-admin-panel="subjects" hidden>
+        <div class="admin-grid">
+          <div class="admin-form-col">
+            <form class="admin-form" id="admin-form-subject">
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>المستوى الدراسي</label>
+                  <select name="levelId" id="admin-subj-level" class="todo-select" required></select>
+                </div>
+                <div class="form-field">
+                  <label>الفصل الدراسي</label>
+                  <select name="termId" id="admin-subj-term" class="todo-select" required></select>
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>اسم المادة</label>
+                  <input type="text" name="name" class="todo-input" placeholder="قواعد البيانات (Databases)" required />
+                </div>
+                <div class="form-field">
+                  <label>كود المادة</label>
+                  <input type="text" name="code" class="todo-input mono-tag" placeholder="CS-304" required />
+                </div>
+              </div>
+              <div class="form-field">
+                <label>وصف المادة</label>
+                <textarea name="description" class="todo-input" rows="2" placeholder="نبذة عن محاور المادة..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">إضافة المادة</button>
+            </form>
+          </div>
+          <div class="admin-output-col">
+            <h3 style="margin:0 0 0.5rem;font-size:1rem;">المواد الحالية</h3>
+            <div class="admin-items-list" id="admin-subjects-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Custom Category Pages beyond the 3 defaults -->
+      <div class="admin-panel" data-admin-panel="custom-pages" hidden>
+        <div class="admin-grid">
+          <div class="admin-form-col">
+            <form class="admin-form" id="admin-form-custom-page">
+              <h3 style="margin:0 0 0.35rem;font-size:0.98rem;">1. إنشاء صفحة قسم مخصصة</h3>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>عنوان الصفحة</label>
+                  <input type="text" name="title" class="todo-input" placeholder="مثال: مشاريع التخرج / ملخصات الطلاب" required />
+                </div>
+                <div class="form-field">
+                  <label>الأيقونة (Emoji)</label>
+                  <input type="text" name="icon" class="todo-input" value="📂" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>المستوى المستهدف</label>
+                  <select name="levelId" id="admin-cp-level" class="todo-select"></select>
+                </div>
+                <div class="form-field">
+                  <label>الترم المستهدف</label>
+                  <select name="termId" id="admin-cp-term" class="todo-select"></select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>الوصف</label>
+                <input type="text" name="description" class="todo-input" placeholder="وصف مختصر يظهر أعلى الصفحة المخصصة" />
+              </div>
+              <button type="submit" class="btn btn-primary">إضافة الصفحة المخصصة</button>
+            </form>
+
+            <form class="admin-form" id="admin-form-custom-item" style="margin-top:1.25rem;padding-top:1rem;border-top:1px dashed var(--border);">
+              <h3 style="margin:0 0 0.35rem;font-size:0.98rem;">2. إضافة عنصر لصفحة مخصصة</h3>
+              <div class="form-field">
+                <label>اختر الصفحة المخصصة</label>
+                <select name="pageId" id="admin-cp-select" class="todo-select" required></select>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>عنوان العنصر</label>
+                  <input type="text" name="title" class="todo-input" required />
+                </div>
+                <div class="form-field">
+                  <label>النوع</label>
+                  <select name="itemType" class="todo-select">
+                    <option value="pdf">PDF</option>
+                    <option value="link">رابط</option>
+                    <option value="repo">Repo</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>رابط المعاينة / التحميل</label>
+                <input type="url" name="previewUrl" class="todo-input" placeholder="https://..." required />
+              </div>
+              <button type="submit" class="btn btn-teal">إضافة العنصر للصفحة</button>
+            </form>
+          </div>
+          <div class="admin-output-col">
+            <h3 style="margin:0 0 0.5rem;font-size:1rem;">الصفحات المخصصة الحالية</h3>
+            <div class="admin-items-list" id="admin-custom-pages-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Interactive Quizzes & Explanations -->
+      <div class="admin-panel" data-admin-panel="quizzes" hidden>
+        <div class="admin-grid">
+          <div class="admin-form-col">
+            <form class="admin-form" id="admin-form-new-quiz" style="margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px dashed var(--border);">
+              <h3 style="margin:0 0 0.35rem;font-size:0.98rem;">إنشاء اختبار جديد</h3>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>المادة</label>
+                  <select name="subjectId" id="admin-newquiz-subject" class="todo-select" required></select>
+                </div>
+                <div class="form-field">
+                  <label>الموضوع (Topic)</label>
+                  <input type="text" name="topic" class="todo-input" placeholder="مثال: Recursion" required />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>عنوان الاختبار</label>
+                  <input type="text" name="title" class="todo-input" placeholder="اختبار سريع على التعاود" required />
+                </div>
+                <div class="form-field">
+                  <label>الصعوبة</label>
+                  <select name="difficulty" class="todo-select">
+                    <option value="سهل">سهل</option>
+                    <option value="متوسط" selected>متوسط</option>
+                    <option value="متقدم">متقدم</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-teal btn-sm">إنشاء الاختبار</button>
+            </form>
+
+            <form class="admin-form" id="admin-form-quiz-question">
+              <h3 style="margin:0 0 0.35rem;font-size:0.98rem;">إضافة سؤال لاختبار</h3>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>اختر الاختبار</label>
+                  <select name="quizId" id="admin-quiz-select" class="todo-select" required></select>
+                </div>
+                <div class="form-field">
+                  <label>نوع السؤال</label>
+                  <select name="type" class="todo-select">
+                    <option value="mcq">اختيار من متعدد (MCQ)</option>
+                    <option value="code">تتبع كود (Code Output)</option>
+                    <option value="tf">صح أو خطأ (True/False)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>نص السؤال</label>
+                <input type="text" name="prompt" class="todo-input" required />
+              </div>
+              <div class="form-field">
+                <label>الكود البرمجي (اختياري)</label>
+                <textarea name="code" class="todo-input mono-tag" dir="ltr" rows="2"></textarea>
+              </div>
+              <div class="form-field">
+                <label>الخيارات (سطر لكل خيار)</label>
+                <textarea name="options" class="todo-input" rows="3" required></textarea>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>رقم الإجابة الصحيحة (يبدأ من 0)</label>
+                  <input type="number" name="correctIndex" class="todo-input mono-num" value="0" min="0" required />
+                </div>
+                <div class="form-field">
+                  <label>خلاصة سريعة</label>
+                  <input type="text" name="takeaway" class="todo-input" />
+                </div>
+              </div>
+              <div class="form-field">
+                <label>شرح الإجابة (يظهر عند الخطأ)</label>
+                <textarea name="explanation" class="todo-input" rows="2" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">إضافة السؤال</button>
+            </form>
+          </div>
+          <div class="admin-output-col">
+            <h3 style="margin:0 0 0.5rem;font-size:1rem;">الاختبارات الحالية</h3>
+            <div class="admin-items-list" id="admin-quizzes-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: Exam Countdowns & Schedules -->
+      <div class="admin-panel" data-admin-panel="schedules" hidden>
+        <div class="admin-grid">
+          <div class="admin-form-col">
+            <form class="admin-form" id="admin-form-countdown">
+              <h3 style="margin:0 0 0.35rem;font-size:0.98rem;">إضافة عداد امتحان</h3>
+              <div class="form-field">
+                <label>عنوان الامتحان</label>
+                <input type="text" name="title" class="todo-input" placeholder="فاينال هياكل البيانات" required />
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>المستوى</label>
+                  <select name="levelId" id="admin-exam-level" class="todo-select"></select>
+                </div>
+                <div class="form-field">
+                  <label>تاريخ ووقت الامتحان</label>
+                  <input type="datetime-local" name="examDate" class="todo-input" required dir="ltr" />
+                </div>
+              </div>
+              <div class="form-field">
+                <label>المكان / المدرج</label>
+                <input type="text" name="location" class="todo-input" placeholder="مدرج 2 — كلية العلوم" />
+              </div>
+              <button type="submit" class="btn btn-primary">إضافة عداد الامتحان</button>
+            </form>
+
+            <form class="admin-form" id="admin-form-schedule" style="margin-top:1.25rem;padding-top:1rem;border-top:1px dashed var(--border);">
+              <h3 style="margin:0 0 0.35rem;font-size:0.98rem;">إضافة موعد في الجدول</h3>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>اليوم</label>
+                  <input type="text" name="day" class="todo-input" placeholder="الأحد" required />
+                </div>
+                <div class="form-field">
+                  <label>الوقت</label>
+                  <input type="text" name="time" class="todo-input" placeholder="10:00 ص - 12:00 م" required />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>العنوان</label>
+                  <input type="text" name="title" class="todo-input" placeholder="محاضرة الخوارزميات" required />
+                </div>
+                <div class="form-field">
+                  <label>النوع</label>
+                  <input type="text" name="type" class="todo-input" value="محاضرة" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label>المستوى</label>
+                  <select name="levelId" id="admin-sch-level" class="todo-select"></select>
+                </div>
+                <div class="form-field">
+                  <label>المكان</label>
+                  <input type="text" name="location" class="todo-input" placeholder="مدرج 1" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-teal">إضافة للجدول</button>
+            </form>
+          </div>
+          <div class="admin-output-col">
+            <h3 style="margin:0 0 0.5rem;font-size:1rem;">العدادات والمواعيد الحالية</h3>
+            <div class="admin-items-list" id="admin-schedules-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: Export JSON/JS -->
+      <div class="admin-panel" data-admin-panel="export" hidden>
+        <div class="admin-output-header">
+          <span class="mono-tag">window.ACADEMIC_DATA</span>
+        </div>
+        <pre class="admin-code-box mono-tag" id="admin-json-output"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/quizzes-data.js"></script>
+  <script src="js/auth-cloud.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /**
+       * =====================================================================
+       * ADMIN ACCESS CONTROL CONFIGURATION
+       * =====================================================================
+       * 1. In production with Firebase/Supabase, restrict Firestore/DB write
+       *    rules to the exact Admin UID or Email below:
+       *
+       *    Example Firestore Security Rule:
+       *      match /academic_data/{docId} {
+       *        allow read: if true;
+       *        allow write: if request.auth != null && (
+       *          request.auth.uid == "REPLACE_WITH_ADMIN_UID" ||
+       *          request.auth.token.email == "admin@abdohany.files"
+       *        );
+       *      }
+       *
+       *    Example Supabase RLS Policy:
+       *      CREATE POLICY "Admin only write" ON academic_data
+       *        FOR ALL USING (auth.uid() = 'REPLACE_WITH_ADMIN_UID');
+       * =====================================================================
+       */
+      const ADMIN_CONFIG = {
+        allowedEmails: ["admin@abdohany.files", "abdohany@tanta.edu.eg"],
+        allowedUids: ["admin_uid_1"]
+      };
+
+      const THEME_STORAGE_KEY = "abdohany_files_theme_v1";
+      const CUSTOM_DATA_STORAGE_KEY = "abdohany_files_custom_data_v1";
+      const CUSTOM_QUIZZES_KEY = "abdohany_files_custom_quizzes_v1";
+
+      const ORIGINAL_DATA = JSON.parse(JSON.stringify(window.ACADEMIC_DATA || {}));
+      const ORIGINAL_QUIZZES = JSON.parse(JSON.stringify(window.QUIZZES_DATA || { quizzes: [] }));
+
+      function loadAppData() {
+        try {
+          const saved = localStorage.getItem(CUSTOM_DATA_STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.subjects)) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(ORIGINAL_DATA));
+      }
+
+      function loadQuizzesData() {
+        try {
+          const saved = localStorage.getItem(CUSTOM_QUIZZES_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.quizzes)) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(ORIGINAL_QUIZZES));
+      }
+
+      let appData = loadAppData();
+      let quizzesData = loadQuizzesData();
+
+      function saveAppData() {
+        localStorage.setItem(CUSTOM_DATA_STORAGE_KEY, JSON.stringify(appData));
+        refreshAllUI();
+      }
+
+      function saveQuizzesData() {
+        localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(quizzesData));
+        refreshAllUI();
+      }
+
+      function escapeHtml(str) {
+        if (str == null) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(message, type = "success") {
+        const region = document.getElementById("toast-region");
+        if (!region) return;
+        const toast = document.createElement("div");
+        toast.className = `toast ${type === "info" ? "toast--info" : ""}`;
+        toast.textContent = message;
+        region.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+      }
+
+      function isAdminUser(user) {
+        if (!user) return false;
+        const email = String(user.email || "").toLowerCase().trim();
+        const uid = String(user.uid || "").trim();
+        return (
+          ADMIN_CONFIG.allowedEmails.map((e) => e.toLowerCase()).includes(email) ||
+          ADMIN_CONFIG.allowedUids.includes(uid)
+        );
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
+        document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
+          const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        });
+      }
+
+      function updateAuthGateUI() {
+        const user = window.StudentAuth?.currentUser;
+        const gate = document.getElementById("admin-auth-gate");
+        const workspace = document.getElementById("admin-workspace");
+        const badge = document.getElementById("admin-user-badge");
+        const signoutBtn = document.getElementById("admin-signout-btn");
+        const errBox = document.getElementById("admin-auth-error");
+
+        if (user && isAdminUser(user)) {
+          gate.hidden = true;
+          workspace.hidden = false;
+          badge.hidden = false;
+          badge.textContent = `Admin: ${user.email}`;
+          signoutBtn.hidden = false;
+          if (errBox) errBox.hidden = true;
+          refreshAllUI();
+        } else {
+          gate.hidden = false;
+          workspace.hidden = true;
+          badge.hidden = true;
+          signoutBtn.hidden = true;
+          if (user && !isAdminUser(user) && errBox) {
+            errBox.textContent = `الحساب (${user.email}) غير مصرّح له بصلاحيات المشرف.`;
+            errBox.hidden = false;
+          }
+        }
+      }
+
+      function populateSelects() {
+        const levels = (appData.levels || []).filter((l) =>
+          ["level-1", "level-2", "level-3", "level-4"].includes(l.id)
+        );
+        const terms = (appData.terms || []).filter((t) =>
+          ["term-1", "term-2"].includes(t.id)
+        );
+
+        const levelOpts = levels.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`).join("");
+        const termOpts = terms.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
+        const subjOpts = (appData.subjects || []).map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`).join("");
+
+        const setHtml = (id, html) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = html;
+        };
+
+        setHtml("admin-file-subject", subjOpts);
+        setHtml("admin-newquiz-subject", subjOpts);
+        setHtml("admin-subj-level", levelOpts);
+        setHtml("admin-subj-term", termOpts);
+        setHtml("admin-exam-level", levelOpts);
+        setHtml("admin-sch-level", levelOpts);
+        setHtml("admin-cp-level", `<option value="all">كل المستويات</option>${levelOpts}`);
+        setHtml("admin-cp-term", `<option value="all">كل الترمات</option>${termOpts}`);
+        setHtml(
+          "admin-cp-select",
+          (appData.customPages || []).length === 0
+            ? `<option value="">أنشئ صفحة مخصصة أولاً</option>`
+            : (appData.customPages || []).map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)}</option>`).join("")
+        );
+        setHtml(
+          "admin-quiz-select",
+          (quizzesData.quizzes || []).map((q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.title)}</option>`).join("")
+        );
+      }
+
+      function renderLists() {
+        // Files list for selected subject
+        const fileSubjId = document.getElementById("admin-file-subject")?.value;
+        const filesList = document.getElementById("admin-files-list");
+        if (filesList) {
+          const subj = (appData.subjects || []).find((s) => s.id === fileSubjId);
+          const rows = [];
+          (subj?.sections || []).forEach((sec) => {
+            (sec.items || []).forEach((item) => {
+              rows.push(`
+                <div class="admin-list-item">
+                  <div class="admin-list-item-meta">
+                    <strong>${escapeHtml(item.title)}</strong>
+                    <span>${escapeHtml(sec.title)} • ${escapeHtml(item.itemType || "pdf")}</span>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-del-file="${escapeHtml(item.id)}" data-sec="${escapeHtml(sec.id)}" style="color:var(--danger);">حذف</button>
+                </div>
+              `);
+            });
+          });
+          filesList.innerHTML = rows.length ? rows.join("") : `<p class="muted-text">لا توجد ملفات في هذه المادة.</p>`;
+          filesList.querySelectorAll("[data-del-file]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const secId = btn.getAttribute("data-sec");
+              const itemId = btn.getAttribute("data-del-file");
+              const sec = subj?.sections?.find((sc) => sc.id === secId);
+              if (sec) {
+                sec.items = (sec.items || []).filter((it) => it.id !== itemId);
+                saveAppData();
+                showToast("تم حذف الملف", "info");
+              }
+            });
+          });
+        }
+
+        // Subjects list
+        const subjList = document.getElementById("admin-subjects-list");
+        if (subjList) {
+          subjList.innerHTML = (appData.subjects || [])
+            .map(
+              (s) => `
+              <div class="admin-list-item">
+                <div class="admin-list-item-meta">
+                  <strong>${escapeHtml(s.name)} (${escapeHtml(s.code)})</strong>
+                  <span>${escapeHtml(s.levelId)} • ${escapeHtml(s.termId)}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-del-subj="${escapeHtml(s.id)}" style="color:var(--danger);">حذف</button>
+              </div>
+            `
+            )
+            .join("");
+          subjList.querySelectorAll("[data-del-subj]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-del-subj");
+              appData.subjects = (appData.subjects || []).filter((s) => s.id !== id);
+              saveAppData();
+              showToast("تم حذف المادة", "info");
+            });
+          });
+        }
+
+        // Custom pages list
+        const cpList = document.getElementById("admin-custom-pages-list");
+        if (cpList) {
+          const pages = appData.customPages || [];
+          cpList.innerHTML = pages.length
+            ? pages
+                .map(
+                  (p) => `
+                  <div class="admin-list-item">
+                    <div class="admin-list-item-meta">
+                      <strong>${escapeHtml(p.icon || "📂")} ${escapeHtml(p.title)}</strong>
+                      <span>${(p.items || []).length} عناصر • ${escapeHtml(p.levelId || "all")} / ${escapeHtml(p.termId || "all")}</span>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-cp="${escapeHtml(p.id)}" style="color:var(--danger);">حذف</button>
+                  </div>
+                `
+                )
+                .join("")
+            : `<p class="muted-text">لا توجد صفحات مخصصة بعد.</p>`;
+          cpList.querySelectorAll("[data-del-cp]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-del-cp");
+              appData.customPages = (appData.customPages || []).filter((p) => p.id !== id);
+              saveAppData();
+              showToast("تم حذف الصفحة المخصصة", "info");
+            });
+          });
+        }
+
+        // Quizzes list
+        const qList = document.getElementById("admin-quizzes-list");
+        if (qList) {
+          qList.innerHTML = (quizzesData.quizzes || [])
+            .map(
+              (q) => `
+              <div class="admin-list-item">
+                <div class="admin-list-item-meta">
+                  <strong>${escapeHtml(q.title)}</strong>
+                  <span>${(q.questions || []).length} أسئلة • ${escapeHtml(q.topic || "")}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-del-quiz="${escapeHtml(q.id)}" style="color:var(--danger);">حذف</button>
+              </div>
+            `
+            )
+            .join("");
+          qList.querySelectorAll("[data-del-quiz]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-del-quiz");
+              quizzesData.quizzes = (quizzesData.quizzes || []).filter((q) => q.id !== id);
+              saveQuizzesData();
+              showToast("تم حذف الاختبار", "info");
+            });
+          });
+        }
+
+        // Schedules & Countdowns list
+        const schList = document.getElementById("admin-schedules-list");
+        if (schList) {
+          const exRows = (appData.examCountdowns || []).map(
+            (ex) => `
+              <div class="admin-list-item">
+                <div class="admin-list-item-meta">
+                  <strong>⏱️ ${escapeHtml(ex.title)}</strong>
+                  <span>${escapeHtml(ex.examDate)} • ${escapeHtml(ex.location || "")}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-del-exam="${escapeHtml(ex.id)}" style="color:var(--danger);">حذف</button>
+              </div>
+            `
+          );
+          const scRows = (appData.schedules || []).map(
+            (sc) => `
+              <div class="admin-list-item">
+                <div class="admin-list-item-meta">
+                  <strong>📅 ${escapeHtml(sc.title)}</strong>
+                  <span>${escapeHtml(sc.day)} (${escapeHtml(sc.time)}) • ${escapeHtml(sc.location || "")}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-del-sch="${escapeHtml(sc.id)}" style="color:var(--danger);">حذف</button>
+              </div>
+            `
+          );
+          schList.innerHTML = [...exRows, ...scRows].join("") || `<p class="muted-text">لا توجد مواعيد مضافة.</p>`;
+
+          schList.querySelectorAll("[data-del-exam]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-del-exam");
+              appData.examCountdowns = (appData.examCountdowns || []).filter((x) => x.id !== id);
+              saveAppData();
+            });
+          });
+          schList.querySelectorAll("[data-del-sch]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-del-sch");
+              appData.schedules = (appData.schedules || []).filter((x) => x.id !== id);
+              saveAppData();
+            });
+          });
+        }
+
+        // Export box
+        const out = document.getElementById("admin-json-output");
+        if (out) {
+          out.textContent = `window.ACADEMIC_DATA = ${JSON.stringify(appData, null, 2)};`;
+        }
+      }
+
+      function refreshAllUI() {
+        populateSelects();
+        renderLists();
+      }
+
+      function bindForms() {
+        // Tabs
+        document.querySelectorAll("[data-admin-tab]").forEach((tab) => {
+          tab.addEventListener("click", () => {
+            const key = tab.getAttribute("data-admin-tab");
+            document.querySelectorAll("[data-admin-tab]").forEach((t) => t.classList.toggle("is-active", t === tab));
+            document.querySelectorAll("[data-admin-panel]").forEach((p) => {
+              p.hidden = p.getAttribute("data-admin-panel") !== key;
+            });
+          });
+        });
+
+        document.getElementById("admin-file-subject")?.addEventListener("change", renderLists);
+
+        // Add File
+        document.getElementById("admin-form-file")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const subj = (appData.subjects || []).find((s) => s.id === fd.get("subjectId"));
+          if (!subj) return;
+
+          const cat = fd.get("sectionCategory");
+          const map = {
+            explain: { title: "شرح ومذكرات", type: "شرح" },
+            solution: { title: "حل / بنك أسئلة", type: "حل / بنك أسئلة" },
+            doctors: { title: "داتا الدكاترة والمحاضرات الرسمية", type: "داتا الدكاترة" }
+          };
+          const targetMeta = map[cat] || map.explain;
+          subj.sections = subj.sections || [];
+          let sec = subj.sections.find((s) => s.type === targetMeta.type);
+          if (!sec) {
+            sec = { id: `sec_${Date.now().toString(36)}`, title: targetMeta.title, type: targetMeta.type, items: [] };
+            subj.sections.push(sec);
+          }
+
+          const pagesVal = Number(fd.get("pages"));
+          sec.items = sec.items || [];
+          sec.items.unshift({
+            id: `item_${Date.now().toString(36)}`,
+            title: String(fd.get("title") || "").trim(),
+            description: String(fd.get("description") || "").trim(),
+            itemType: String(fd.get("itemType") || "pdf"),
+            pages: pagesVal > 0 ? pagesVal : null,
+            fileSize: String(fd.get("fileSize") || "").trim() || "—",
+            updatedAt: new Date().toISOString().slice(0, 10),
+            previewUrl: String(fd.get("previewUrl") || "").trim(),
+            downloadUrl: String(fd.get("downloadUrl") || "").trim(),
+            tags: String(fd.get("tags") || "").split(",").map((t) => t.trim()).filter(Boolean),
+            badge: String(fd.get("badge") || "").trim() || null
+          });
+          saveAppData();
+          e.target.reset();
+          showToast("تمت إضافة الملف بنجاح", "success");
+        });
+
+        // Add Subject
+        document.getElementById("admin-form-subject")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          appData.subjects = appData.subjects || [];
+          appData.subjects.push({
+            id: `subj_${Date.now().toString(36)}`,
+            levelId: String(fd.get("levelId")),
+            termId: String(fd.get("termId")),
+            code: String(fd.get("code") || "").trim().toUpperCase(),
+            name: String(fd.get("name") || "").trim(),
+            instructor: "قسم علوم الحاسب — جامعة طنطا",
+            description: String(fd.get("description") || "").trim(),
+            sections: [
+              { id: `sec_${Date.now().toString(36)}_exp`, title: "شرح ومذكرات", type: "شرح", items: [] },
+              { id: `sec_${Date.now().toString(36)}_sol`, title: "حل / بنك أسئلة", type: "حل / بنك أسئلة", items: [] },
+              { id: `sec_${Date.now().toString(36)}_doc`, title: "داتا الدكاترة", type: "داتا الدكاترة", items: [] }
+            ]
+          });
+          saveAppData();
+          e.target.reset();
+          showToast("تمت إضافة المادة بنجاح", "success");
+        });
+
+        // Add Custom Page
+        document.getElementById("admin-form-custom-page")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          appData.customPages = appData.customPages || [];
+          appData.customPages.push({
+            id: `cp_${Date.now().toString(36)}`,
+            title: String(fd.get("title") || "").trim(),
+            icon: String(fd.get("icon") || "📂").trim(),
+            levelId: String(fd.get("levelId") || "all"),
+            termId: String(fd.get("termId") || "all"),
+            description: String(fd.get("description") || "").trim(),
+            items: []
+          });
+          saveAppData();
+          e.target.reset();
+          showToast("تم إنشاء الصفحة المخصصة", "success");
+        });
+
+        // Add Item to Custom Page
+        document.getElementById("admin-form-custom-item")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const page = (appData.customPages || []).find((p) => p.id === fd.get("pageId"));
+          if (!page) {
+            showToast("اختر صفحة مخصصة صالحة", "info");
+            return;
+          }
+          page.items = page.items || [];
+          page.items.unshift({
+            id: `cpi_${Date.now().toString(36)}`,
+            title: String(fd.get("title") || "").trim(),
+            itemType: String(fd.get("itemType") || "pdf"),
+            previewUrl: String(fd.get("previewUrl") || "").trim(),
+            downloadUrl: String(fd.get("previewUrl") || "").trim(),
+            updatedAt: new Date().toISOString().slice(0, 10)
+          });
+          saveAppData();
+          e.target.reset();
+          showToast("تمت إضافة العنصر للصفحة المخصصة", "success");
+        });
+
+        // Create New Quiz
+        document.getElementById("admin-form-new-quiz")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const subj = (appData.subjects || []).find((s) => s.id === fd.get("subjectId"));
+          if (!subj) return;
+          quizzesData.quizzes = quizzesData.quizzes || [];
+          quizzesData.quizzes.push({
+            id: `quiz_${Date.now().toString(36)}`,
+            levelId: subj.levelId,
+            termId: subj.termId,
+            subjectId: subj.id,
+            topic: String(fd.get("topic") || "").trim(),
+            title: String(fd.get("title") || "").trim(),
+            difficulty: String(fd.get("difficulty") || "متوسط"),
+            estimatedMinutes: 5,
+            questions: []
+          });
+          saveQuizzesData();
+          e.target.reset();
+          showToast("تم إنشاء الاختبار الجديد", "success");
+        });
+
+        // Add Quiz Question
+        document.getElementById("admin-form-quiz-question")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const targetQuiz = (quizzesData.quizzes || []).find((q) => q.id === fd.get("quizId"));
+          if (!targetQuiz) return;
+          const options = String(fd.get("options") || "").split("\n").map((o) => o.trim()).filter(Boolean);
+          const correctIdx = Math.min(Math.max(0, Number(fd.get("correctIndex") || 0)), Math.max(0, options.length - 1));
+          targetQuiz.questions = targetQuiz.questions || [];
+          targetQuiz.questions.push({
+            id: `q_${Date.now().toString(36)}`,
+            type: String(fd.get("type") || "mcq"),
+            prompt: String(fd.get("prompt") || "").trim(),
+            code: String(fd.get("code") || "").trim() || undefined,
+            options,
+            correctIndex: correctIdx,
+            explanation: String(fd.get("explanation") || "").trim(),
+            takeaway: String(fd.get("takeaway") || "").trim() || undefined
+          });
+          saveQuizzesData();
+          e.target.reset();
+          showToast("تمت إضافة السؤال للاختبار", "success");
+        });
+
+        // Add Exam Countdown
+        document.getElementById("admin-form-countdown")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          appData.examCountdowns = appData.examCountdowns || [];
+          appData.examCountdowns.push({
+            id: `exam_${Date.now().toString(36)}`,
+            title: String(fd.get("title") || "").trim(),
+            levelId: String(fd.get("levelId") || "level-2"),
+            examDate: String(fd.get("examDate") || ""),
+            location: String(fd.get("location") || "").trim()
+          });
+          saveAppData();
+          e.target.reset();
+          showToast("تمت إضافة عداد الامتحان", "success");
+        });
+
+        // Add Schedule Row
+        document.getElementById("admin-form-schedule")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          appData.schedules = appData.schedules || [];
+          appData.schedules.push({
+            id: `sch_${Date.now().toString(36)}`,
+            day: String(fd.get("day") || "").trim(),
+            time: String(fd.get("time") || "").trim(),
+            title: String(fd.get("title") || "").trim(),
+            type: String(fd.get("type") || "محاضرة").trim(),
+            levelId: String(fd.get("levelId") || "level-2"),
+            location: String(fd.get("location") || "").trim()
+          });
+          saveAppData();
+          e.target.reset();
+          showToast("تمت إضافة الموعد للجدول", "success");
+        });
+
+        // Export & Reset buttons
+        document.getElementById("copy-academic-js-btn")?.addEventListener("click", () => {
+          navigator.clipboard?.writeText(`window.ACADEMIC_DATA = ${JSON.stringify(appData, null, 2)};`).then(() => {
+            showToast("تم نسخ كود js/data.js للحافظة", "success");
+          });
+        });
+
+        document.getElementById("copy-quizzes-js-btn")?.addEventListener("click", () => {
+          navigator.clipboard?.writeText(`window.QUIZZES_DATA = ${JSON.stringify(quizzesData, null, 2)};`).then(() => {
+            showToast("تم نسخ كود js/quizzes-data.js للحافظة", "success");
+          });
+        });
+
+        document.getElementById("reset-all-data-btn")?.addEventListener("click", () => {
+          localStorage.removeItem(CUSTOM_DATA_STORAGE_KEY);
+          localStorage.removeItem(CUSTOM_QUIZZES_KEY);
+          appData = JSON.parse(JSON.stringify(ORIGINAL_DATA));
+          quizzesData = JSON.parse(JSON.stringify(ORIGINAL_QUIZZES));
+          refreshAllUI();
+          showToast("تمت استعادة البيانات الأصلية", "info");
+        });
+      }
+
+      function initAdminAuth() {
+        const errBox = document.getElementById("admin-auth-error");
+        const loginForm = document.getElementById("admin-login-form");
+
+        loginForm?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!window.StudentAuth) return;
+          const fd = new FormData(loginForm);
+          const email = String(fd.get("email") || "").trim();
+          const password = String(fd.get("password") || "");
+
+          if (!ADMIN_CONFIG.allowedEmails.map((em) => em.toLowerCase()).includes(email.toLowerCase())) {
+            if (errBox) {
+              errBox.textContent = "هذا البريد الإلكتروني غير مدرج في قائمة المشرفين.";
+              errBox.hidden = false;
+            }
+            return;
+          }
+
+          try {
+            await window.StudentAuth.signIn({ email, password });
+          } catch (err) {
+            // In local fallback mode, auto-provision the authorized admin account on first sign-in
+            if (window.StudentAuth.providerType === "local") {
+              try {
+                await window.StudentAuth.signUp({
+                  displayName: "AbdoHany (Admin)",
+                  academicLevel: "level-2",
+                  email,
+                  password,
+                  showNameOnLeaderboard: false
+                });
+              } catch (signUpErr) {
+                if (errBox) {
+                  errBox.textContent = signUpErr.message;
+                  errBox.hidden = false;
+                }
+              }
+            } else if (errBox) {
+              errBox.textContent = err.message;
+              errBox.hidden = false;
+            }
+          }
+        });
+
+        document.getElementById("admin-google-btn")?.addEventListener("click", async () => {
+          if (!window.StudentAuth) return;
+          try {
+            await window.StudentAuth.signInWithGoogle();
+          } catch (err) {
+            if (errBox) {
+              errBox.textContent = err.message;
+              errBox.hidden = false;
+            }
+          }
+        });
+
+        document.getElementById("admin-signout-btn")?.addEventListener("click", async () => {
+          await window.StudentAuth?.signOut();
+          showToast("تم تسجيل الخروج من لوحة الإدارة", "info");
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        initTheme();
+        bindForms();
+        initAdminAuth();
+
+        if (window.StudentAuth) {
+          window.StudentAuth.init();
+          window.StudentAuth.onAuthStateChanged(() => {
+            updateAuthGateUI();
+          });
+        }
+        updateAuthGateUI();
+      });
+    })();
+  </script>
+</body>
+</html>
