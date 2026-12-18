@@ -228,14 +228,14 @@
       const cleanName = (displayName || "").trim();
       const cleanEmail = (email || "").trim().toLowerCase();
 
-      if (!cleanName) throw new Error("يرجى كتابة الاسم الكامل (مثل: أحمد محمود).");
-      if (!cleanEmail || !cleanEmail.includes("@")) throw new Error("يرجى كتابة بريد إلكتروني صحيح.");
-      if (!password || password.length < 6) throw new Error("كلمة المرور يجب أن لا تقل عن 6 أحرف/أرقام.");
+      if (!cleanName) throw new Error("اكتب اسمك الكامل الأول (مثلاً: أحمد محمود).");
+      if (!cleanEmail || !cleanEmail.includes("@")) throw new Error("اكتب إيميل مظبوط.");
+      if (!password || password.length < 6) throw new Error("الباسورد لازم يكون 6 حروف أو أرقام على الأقل.");
 
       const profiles = loadLocalProfiles();
       const existing = profiles.find((p) => p.email === cleanEmail);
       if (existing) {
-        throw new Error("هذا البريد الإلكتروني مسجل بالفعل. يرجى تسجيل الدخول.");
+        throw new Error("الإيميل ده موجود عندنا أصلاً — سجّل دخول على طول.");
       }
 
       const uid = "student_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
@@ -271,14 +271,14 @@
      */
     async signIn({ email, password }) {
       const cleanEmail = (email || "").trim().toLowerCase();
-      if (!cleanEmail) throw new Error("يرجى كتابة البريد الإلكتروني.");
-      if (!password) throw new Error("يرجى كتابة كلمة المرور.");
+      if (!cleanEmail) throw new Error("اكتب الإيميل الأول.");
+      if (!password) throw new Error("اكتب الباسورد.");
 
       const profiles = loadLocalProfiles();
       const found = profiles.find((p) => p.email === cleanEmail);
 
       if (!found) {
-        throw new Error("لم يتم العثور على حساب بهذا البريد. يمكنك إنشاء حساب جديد مجاناً.");
+        throw new Error("مفيش حساب بالإيميل ده — اعمل حساب جديد في ثانية.");
       }
 
       this.currentUser = { ...found };
@@ -369,7 +369,7 @@
      * Profile Update: Update Name, Academic Level, or Privacy Toggle Switch
      */
     async updateProfile(updates = {}) {
-      if (!this.currentUser) throw new Error("يجب تسجيل الدخول أولاً لتحديث البيانات.");
+      if (!this.currentUser) throw new Error("سجّل دخول الأول عشان تعدل بياناتك.");
 
       const profiles = loadLocalProfiles();
       const index = profiles.findIndex((p) => p.uid === this.currentUser.uid);

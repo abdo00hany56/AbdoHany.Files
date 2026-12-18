@@ -54,7 +54,7 @@
         <span class="mono-tag">&lt;AdminGate /&gt;</span>
         <h1 style="margin:0.35rem 0 0.4rem;font-size:1.45rem;">تسجيل دخول المشرف</h1>
         <p class="muted-text" style="margin:0 0 1rem;font-size:0.9rem;">
-          هذه الصفحة مخصصة لإدارة المواد، الملفات، داتا الدكاترة، الأقسام المخصصة، الاختبارات، وجداول الامتحانات.
+          هنا تظبط المواد، الملفات، داتا الدكاترة، الأقسام، الكويزات، والجداول.
         </p>
 
         <div class="badge-wrong" id="admin-auth-error" hidden style="padding:0.65rem 0.9rem;border-radius:var(--radius-md);margin-bottom:0.85rem;font-size:0.86rem;"></div>
@@ -80,7 +80,7 @@
           <div>
             <strong>ملاحظة الأمان السحابي:</strong>
             <span style="font-size:0.82rem;">
-              عند ربط Firebase أو Supabase في <code>js/auth-cloud.js</code>، قم بتقييد قواعد الكتابة (Firestore Rules / RLS) على <code>uid</code> أو <code>email</code> المشرف المحدد في <code>ADMIN_CONFIG</code> داخل هذه الصفحة.
+              لما تربط Firebase أو Supabase في <code>js/auth-cloud.js</code>، اقفل الكتابة (Firestore Rules / RLS) على <code>uid</code> أو <code>email</code> المشرف المحدد في <code>ADMIN_CONFIG</code> داخل هذه الصفحة.
             </span>
           </div>
         </div>
@@ -875,7 +875,7 @@
             termId: String(fd.get("termId")),
             code: String(fd.get("code") || "").trim().toUpperCase(),
             name: String(fd.get("name") || "").trim(),
-            instructor: "قسم علوم الحاسب — جامعة طنطا",
+            instructor: "CS — علوم طنطا",
             description: String(fd.get("description") || "").trim(),
             sections: [
               { id: `sec_${Date.now().toString(36)}_exp`, title: "شرح ومذكرات", type: "شرح", items: [] },

@@ -229,7 +229,7 @@
       );
 
       if (exists) {
-        this.notify("هذا الملف مضاف بالفعل في مهامك النشطة ✨", "info");
+        this.notify("الملف ده موجود عندك في المهام أصلاً ✨", "info");
         return false;
       }
 
@@ -242,7 +242,7 @@
         tag: pagesTag,
         fileId: fileMeta.id
       });
-      this.notify(`تمت إضافة "${fileMeta.title}" إلى قائمة مذاكرتك`, "success");
+      this.notify(`ضافنا "${fileMeta.title}" لقائمتك`, "success");
       return true;
     },
 
@@ -264,7 +264,7 @@
       if (this.editingId === id) this.editingId = null;
       this.save();
       this.renderAll();
-      this.notify("تم حذف المهمة", "info");
+      this.notify("المهمة اتمسحت", "info");
     },
 
     updateTask(id, updates) {
@@ -288,7 +288,7 @@
       this.editingId = null;
       this.save();
       this.renderAll();
-      this.notify("تم تحديث المهمة بنجاح", "success");
+      this.notify("المهمة اتعدلت تمام", "success");
     },
 
     clearCompleted() {
@@ -297,7 +297,7 @@
       this.tasks = this.tasks.filter((t) => !t.completed);
       this.save();
       this.renderAll();
-      this.notify(`تم مسح ${completedCount} مهمة مكتملة`, "info");
+      this.notify(`شِلنا ${completedCount} مهمة خالصة`, "info");
     },
 
     setFilter(filterKey) {
@@ -376,7 +376,7 @@
                 type="text"
                 name="title"
                 class="todo-input"
-                placeholder="أضف مهمة مذاكرة جديدة (مثال: مراجعة شابتر Pointers)..."
+                placeholder="عايز تذاكر إيه؟ (مثلاً: مراجعة شابتر Pointers)..."
                 required
                 autocomplete="off"
               />
@@ -449,9 +449,9 @@
 
     renderEmptyState() {
       const msgMap = {
-        all: "قائمة مذاكرتك فارغة حالياً — أضف مهمة من الأعلى أو اضغط «أضف لقائمة مذاكرتي» على أي ملف!",
-        active: "أحسنت! لا توجد مهام قيد التنفيذ حالياً.",
-        completed: "لم تُنهِ أي مهمة بعد — ابدأ بأول خطوة الآن."
+        all: "قائمتك فاضية — أضف مهمة فوق أو دوس «+ أضف لمهامي» على أي ملف!",
+        active: "عاش! مفيش مهام متبقية عليك دلوقتي.",
+        completed: "لسه ما خلصتش حاجة — ابدأ بأول مهمة!"
       };
       return `
         <div class="todo-empty">
@@ -544,7 +544,7 @@
             tag: fd.get("tag")
           });
           if (created) {
-            this.notify("تمت إضافة المهمة إلى جدول مذاكرتك", "success");
+            this.notify("تمام، المهمة اتضافت لقائمتك", "success");
           }
         });
       }

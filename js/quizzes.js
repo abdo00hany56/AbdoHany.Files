@@ -265,7 +265,7 @@
 
       if (questions.length === 0) {
         if (this.onNotify) {
-          this.onNotify("لا توجد أسئلة في هذا الاختبار حالياً", "info");
+          this.onNotify("لسه مفيش أسئلة هنا", "info");
         }
         return;
       }
@@ -662,8 +662,8 @@
                 <strong>
                   ${
                     isCorrect
-                      ? "إجابة صحيحة! أحسنت 👏"
-                      : "إجابة غير صحيحة — راجع الشرح التالي:"
+                      ? "عاش! إجابة صح 👏"
+                      : "للأسف غلط — بص على الشرح ده:"
                   }
                 </strong>
               </div>
@@ -755,10 +755,10 @@
       const percent = Math.round((s.score / total) * 100);
       const wrongCount = s.wrongQuestions.length;
 
-      let mastery = { title: "تحتاج مراجعة إضافية", badge: "📚", cls: "mastery-low" };
-      if (percent >= 90) mastery = { title: "إتقان ممتاز!", badge: "🏆", cls: "mastery-high" };
-      else if (percent >= 75) mastery = { title: "أداء رائع جداً!", badge: "⭐", cls: "mastery-good" };
-      else if (percent >= 50) mastery = { title: "مستوى جيد — واصل التدريب", badge: "👍", cls: "mastery-mid" };
+      let mastery = { title: "محتاج تراجع شوية كمان", badge: "📚", cls: "mastery-low" };
+      if (percent >= 90) mastery = { title: "وحش! ممتاز جداً!", badge: "🏆", cls: "mastery-high" };
+      else if (percent >= 75) mastery = { title: "شغل عالي أوي!", badge: "⭐", cls: "mastery-good" };
+      else if (percent >= 50) mastery = { title: "كويس جداً — كمّل تدريب", badge: "👍", cls: "mastery-mid" };
 
       const saved = this.scores[s.quiz.id];
 
@@ -825,7 +825,7 @@
           `
               : `
             <div class="quiz-feedback-box feedback-correct" style="text-align:center;">
-              <strong>علامة كاملة! أجبت عن جميع الأسئلة بشكل صحيح 🎉</strong>
+              <strong>قفلته! كل الإجابات صح 🎉</strong>
             </div>
           `
           }

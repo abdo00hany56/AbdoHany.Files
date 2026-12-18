@@ -7,7 +7,7 @@
  * 2. levels      (🎓 المراحل الدراسية: 4 Levels × 2 Terms × 3+ Category Pages)
  * 3. todo        (✅ مهامي)
  * 4. leaderboard (🏆 المتصدرين)
- * 5. more        (🧰 المزيد: جدول المواعيد، المحفوظات، الأسئلة والتبليغات، عن المبادرة)
+ * 5. more        (🧰 المزيد: جدول المواعيد، المحفوظات، الأسئلة والتبليغات، عن الشغل ده)
  *
  * Admin management is separated into `admin.html`.
  * ============================================================================
@@ -192,7 +192,7 @@
     if (idx !== -1) {
       bookmarks.splice(idx, 1);
       saveBookmarks();
-      showToast("تمت إزالة الملف من المحفوظات", "info");
+      showToast("اتشال من المحفوظات", "info");
       return false;
     }
     bookmarks.unshift({
@@ -212,7 +212,7 @@
       savedAt: new Date().toISOString()
     });
     saveBookmarks();
-    showToast("تم حفظ الملف في 🔖 المحفوظات", "success");
+    showToast("اتحفظ في المحفوظات 🔖", "success");
     return true;
   }
 
@@ -677,8 +677,8 @@
       container.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-code">{ files: [] }</div>
-          <h3>لا توجد مواد أو ملفات مطابقة لهذا البحث</h3>
-          <p>جرّب تغيير كلمات البحث، أو اختيار مستوى أو ترم دراسي آخر.</p>
+          <h3>مفيش حاجة بالاسم ده</h3>
+          <p>جرّب كلمة تانية أو غيّر الفرقة / الترم.</p>
         </div>
       `;
       return;
@@ -1179,8 +1179,8 @@
         <div class="subject-card" style="padding:1.5rem;">
           <div class="empty-state">
             <div class="empty-state-code">{ bookmarks: [] }</div>
-            <h3>قائمة المحفوظات فارغة</h3>
-            <p>اضغط على زر 🏷️ في أي بطاقة ملف لحفظه هنا والوصول إليه بسرعة قبل الامتحان.</p>
+            <h3>لسه مفيش حاجة محفوظة هنا</h3>
+            <p>دوس على 🏷️ في أي ملف عشان تركنه هنا وترجعله بسرعة قبل الامتحان.</p>
           </div>
         </div>
       `;
@@ -1257,7 +1257,7 @@
         <div class="section-head-row">
           <div>
             <span class="mono-tag">:: FAQ_AND_REPORTS</span>
-            <h2>الأسئلة الشائعة والتبليغ عن المشكلات</h2>
+            <h2>أسئلة وبلاغات</h2>
           </div>
         </div>
 
@@ -1276,7 +1276,7 @@
 
         <form class="report-panel" id="more-report-form" style="margin-top:1.25rem;" >
           <div class="report-panel-head">
-            <strong>أرسل سؤالاً أو بلاغاً عن رابط معطّل / خطأ في ملف</strong>
+            <strong>ابعت سؤال أو بلّغ عن لينك واقع / غلطة</strong>
           </div>
           <div class="form-row-2">
             <input type="text" id="more-report-subject" class="todo-input" placeholder="اسم المادة أو الملف (مثال: CS-201)" required />
@@ -1306,7 +1306,7 @@
       const sep = baseWa.includes("?") ? "&" : "?";
       window.open(`${baseWa}${sep}text=${encodeURIComponent(fullText)}`, "_blank", "noopener");
       form.reset();
-      showToast("تم تجهيز الرسالة للفتح عبر واتساب", "info");
+      showToast("الرسالة جاهزة، هتفتح على واتساب دلوقتي", "info");
     });
 
     document.getElementById("more-report-copy")?.addEventListener("click", () => {
@@ -1314,12 +1314,12 @@
       const type = document.getElementById("more-report-type")?.value;
       const msg = document.getElementById("more-report-msg")?.value.trim();
       if (!subj || !msg) {
-        showToast("أكمل الحقول أولاً للنسخ", "info");
+        showToast("املأ الخانات الأول عشان تنسخ", "info");
         return;
       }
       const fullText = `بلاغ (${type}) | ${subj} | ${msg}`;
       navigator.clipboard?.writeText(fullText).then(() => {
-        showToast("تم نسخ نص البلاغ للحافظة", "success");
+        showToast("اتنسخ نص البلاغ، تمام!", "success");
       });
     });
   }
@@ -1487,7 +1487,7 @@
         }
         const fullText = `بلاغ في AbdoHany.Files | المادة: ${ctx.subject.name} | الملف: ${ctx.item.title} | التفاصيل: ${msg}`;
         navigator.clipboard?.writeText(fullText).then(() => {
-          showToast("تم نسخ نص البلاغ للحافظة", "success");
+          showToast("اتنسخ نص البلاغ، تمام!", "success");
         });
       });
     }
@@ -1528,7 +1528,7 @@
     const initial = (user.displayName || "ط").trim().charAt(0).toUpperCase();
 
     container.innerHTML = `
-      <button type="button" class="user-profile-pill" id="open-profile-modal-btn" title="إعدادات الحساب والخصوصية">
+      <button type="button" class="user-profile-pill" id="open-profile-modal-btn" title="الحساب والخصوصية">
         <span class="user-avatar-circle ${isMasked ? "user-avatar-circle--masked" : ""}" aria-hidden="true">
           ${isMasked ? "🕶️" : escapeHtml(initial)}
         </span>
@@ -1561,7 +1561,7 @@
         statusText.textContent = "متصل بمحرك Supabase للمصادقة والمزامنة السحابية.";
       } else {
         statusText.textContent =
-          "يعمل حالياً بمحرك التخزين السحابي المحلي التجريبي (يمكنك ربط Firebase أو Supabase عبر js/auth-cloud.js).";
+          "شغال حالياً بتخزين محلي تجريبي (يمكنك ربط Firebase أو Supabase عبر js/auth-cloud.js).";
       }
     }
 
@@ -1635,7 +1635,7 @@
           });
           closeModal("auth-modal");
           loginForm.reset();
-          showToast("تم تسجيل الدخول ومزامنة مهامك بنجاح", "success");
+          showToast("أهلاً بيك! مهامك اتزامنت تمام", "success");
         } catch (err) {
           showAuthError(err.message);
         }
@@ -1659,7 +1659,7 @@
           });
           closeModal("auth-modal");
           signupForm.reset();
-          showToast("تم إنشاء حسابك وبدء المزامنة السحابية!", "success");
+          showToast("حسابك اتعمل والمزامنة شغالة!", "success");
         } catch (err) {
           showAuthError(err.message);
         }
@@ -1695,7 +1695,7 @@
             showNameOnLeaderboard: showNameVal
           });
           closeModal("profile-modal");
-          showToast("تم حفظ إعدادات الحساب والخصوصية", "success");
+          showToast("تم حفظ الحساب والخصوصية", "success");
         } catch (err) {
           showToast(err.message, "info");
         }
@@ -1706,7 +1706,7 @@
       if (!window.StudentAuth) return;
       await window.StudentAuth.signOut();
       closeModal("profile-modal");
-      showToast("تم تسجيل الخروج. تم التبديل للوضع المحلي.", "info");
+      showToast("سجّلت خروج — شغالين محلي دلوقتي.", "info");
     });
   }
 
@@ -1767,13 +1767,13 @@
       </div>
 
       <div class="leaderboard-controls-card">
-        <div class="pill-group" role="group" aria-label="تصفية المتصدرين حسب المستوى">
+        <div class="pill-group" role="group" aria-label="فلتر المتصدرين بالفرقة">
           ${levelPillsHtml}
         </div>
         <div class="leaderboard-notice-badge">
           ${
             currentUser
-              ? `<span>الخصوصية: <strong>${currentUser.showNameOnLeaderboard !== false ? "اسمك ظاهر للجميع" : "أنت متخفٍ (طالب مجهول)"}</strong></span>
+              ? `<span>الخصوصية: <strong>${currentUser.showNameOnLeaderboard !== false ? "اسمك باين للكل" : "إنت متخفّي (طالب مجهول)"}</strong></span>
                  <button type="button" class="btn btn-outline btn-sm" id="lb-open-privacy-btn">تعديل الخصوصية</button>`
               : `<span>سجّل دخولك لحفظ مهامك والمنافسة في الترتيب</span>
                  <button type="button" class="btn btn-primary btn-sm" id="lb-open-auth-btn">تسجيل الدخول</button>`
@@ -1787,8 +1787,8 @@
             ? `
           <div class="empty-state">
             <div class="empty-state-code">{ leaderboard: [] }</div>
-            <h3>لا يوجد طلاب مؤهلون في هذا الفلتر حالياً</h3>
-            <p>يتطلب الظهور في لوحة المتصدرين وجود <strong>${minThreshold} مهام</strong> على الأقل في قائمة المذاكرة.</p>
+            <h3>مفيش حد ظاهر في الفلتر ده لسه</h3>
+            <p>عشان تدخل المتصدرين لازم يكون عندك <strong>${minThreshold} مهام</strong> على الأقل.</p>
           </div>
         `
             : `
@@ -1830,7 +1830,7 @@
                                 ${isCurrent ? '<span class="you-tag">أنت</span>' : ""}
                               </div>
                               <div class="lb-student-sub">
-                                ${isMasked ? "الهوية مخفية بناءً على إعدادات الخصوصية" : "حساب طالب نشط"}
+                                ${isMasked ? "متخفّي (خصوصية)" : "حساب طالب نشط"}
                               </div>
                             </div>
                           </div>
