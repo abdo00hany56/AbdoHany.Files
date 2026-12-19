@@ -14,7 +14,8 @@ import {
   fetchUserTodos,
   saveTodosToCloud,
   onAuthStateChange,
-  incrementVisitCount as incrementVisitCountFn
+  incrementVisitCount as incrementVisitCountFn,
+  isAdmin as isAdminFromSupabase
 } from './supabase.js';
 
 (function (global) {
@@ -1175,7 +1176,9 @@ const StudentAuth = {
 
   global.StudentAuth = StudentAuth;
 
-  global.abdoAuth = global.abdoAuth || StudentAuth;
+  global.abdoAuth = global.abdoAuth || {};
+  Object.assign(global.abdoAuth, StudentAuth);
+  global.abdoAuth.isAdmin = isAdminFromSupabase;
   global.dispatchEvent(new CustomEvent("abdohany:auth-ready", { detail: StudentAuth }));
 
 })(window);

@@ -443,10 +443,12 @@
   };
 
 // Expose role utilities for admin.html
+// Preserve async isAdmin from auth-cloud.js if available (admin page needs async Supabase check)
+const existingIsAdmin = window.abdoAuth?.isAdmin;
 window.abdoAuth = {
   getUserRole: getUserRole,
   setUserRole: setUserRole,
-  isAdmin: isAdmin,
+  isAdmin: typeof existingIsAdmin === 'function' ? existingIsAdmin : isAdmin,
   getTotalVisits: () => parseInt(localStorage.getItem(TOTAL_VISITS_KEY) || "0", 10)
 };
 

@@ -1206,7 +1206,7 @@
         applyTheme(initialTheme);
       }
 
-      function updateAuthGateUI() {
+      async function updateAuthGateUI() {
         const user = window.StudentAuth?.currentUser;
         const gate = document.getElementById("admin-auth-gate");
         const workspace = document.getElementById("admin-workspace");
@@ -1215,7 +1215,7 @@
         const errBox = document.getElementById("admin-auth-error");
 
         // Use window.abdoAuth.isAdmin() for server-side profile role with localStorage fallback
-        const isAdmin = window.abdoAuth?.isAdmin ? window.abdoAuth.isAdmin() : false;
+        const isAdmin = window.abdoAuth?.isAdmin ? await window.abdoAuth.isAdmin() : false;
 
         if (user && isAdmin) {
           gate.hidden = true;
@@ -2263,7 +2263,9 @@
         });
 
         // Users Management
-        bindUsersManagement();
+        if (typeof bindUsersManagement === 'function') {
+          bindUsersManagement();
+        }
 
         bindQuizBankImporter();
       }
@@ -2444,7 +2446,13 @@
 
         loginForm?.addEventListener("submit", async (e) => {
           e.preventDefault();
-          if (!window.StudentAuth) return;
+          if (!window.StudentAuth) {
+            if (errBox) {
+              errBox.textContent = "لم يتم تهيئة نظام المصادقة. يرجى تحديث الصفحة.";
+              errBox.hidden = false;
+            }
+            return;
+          }
           const fd = new FormData(loginForm);
           const email = String(fd.get("email") || "").trim();
           const password = String(fd.get("password") || "");
@@ -2484,7 +2492,13 @@
         });
 
         document.getElementById("admin-google-btn")?.addEventListener("click", async () => {
-          if (!window.StudentAuth) return;
+          if (!window.StudentAuth) {
+            if (errBox) {
+              errBox.textContent = "لم يتم تهيئة نظام المصادقة. يرجى تحديث الصفحة.";
+              errBox.hidden = false;
+            }
+            return;
+          }
           try {
             await window.StudentAuth.signInWithGoogle();
           } catch (err) {
@@ -2717,7 +2731,6 @@
         initTheme();
         initImagePickers(document);
         bindForms();
-        initAdminAuth();
 
         if (window.StudentAuth) {
           window.StudentAuth.init();
@@ -2725,7 +2738,16 @@
             updateAuthGateUI();
           });
         }
+        initAdminAuth();
         updateAuthGateUI();
+
+        // Clean sensitive query params from URL (email/password)
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('email') || params.has('password')) {
+          params.delete('email');
+          params.delete('password');
+          window.history.replaceState({}, document.title, window.location.pathname + '?' + params.toString());
+        }
       });
     })();
   </script>
