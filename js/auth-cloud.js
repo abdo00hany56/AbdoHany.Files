@@ -101,13 +101,21 @@ import {
     try {
       const raw = localStorage.getItem(LOCAL_PROFILES_KEY);
       if (!raw) {
-        localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(DEMO_STUDENTS));
-        return JSON.parse(JSON.stringify(DEMO_STUDENTS));
+        // Start with empty array - no demo accounts
+        localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify([]));
+        return [];
       }
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEMO_STUDENTS;
+      // Filter out demo accounts (they have uid starting with "student_" and ending with short random suffix)
+      const realProfiles = Array.isArray(parsed)
+        ? parsed.filter((p) => !p.uid?.startsWith('student_demo_') && !/student_g_/.test(p.uid || ''))
+        : [];
+      if (realProfiles.length !== parsed.length) {
+        saveLocalProfiles(realProfiles);
+      }
+      return realProfiles;
     } catch (e) {
-      return DEMO_STUDENTS;
+      return [];
     }
   }
 
@@ -145,11 +153,16 @@ import {
     return Math.min(100, Math.max(0, Math.round((completed / total) * 100)));
   }
 
-  const StudentAuth = {
+  // Promise that resolves when initial auth check is complete
+let authReadyPromise = null;
+let authReadyResolve = null;
+
+const StudentAuth = {
     currentUser: null,
     listeners: [],
     providerType: "local", // 'local' | 'firebase' | 'supabase'
     isCloudConfigured: false,
+    authReady: null, // Promise that resolves when auth is ready
 
     init() {
       // Check Supabase availability
@@ -162,6 +175,11 @@ import {
         this.providerType = "local";
         this.isCloudConfigured = false;
       }
+
+      // Create auth ready promise
+      this.authReady = new Promise((resolve) => {
+        authReadyResolve = resolve;
+      });
 
       // Load active session from localStorage
       this.currentUser = loadLocalSession();
@@ -181,6 +199,36 @@ import {
         onAuthStateChange((event, user) => {
           this.handleAuthStateChange(event, user);
         });
+
+        // Check if there's an existing session synchronously
+        // If so, the INITIAL_SESSION event will fire immediately
+        // If not, set a timeout to resolve authReady anyway (user not authenticated)
+        const checkSession = async () => {
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.user) {
+              // No session - resolve authReady so we don't hang
+              if (authReadyResolve) {
+                authReadyResolve();
+                authReadyResolve = null;
+              }
+            }
+          } catch (e) {
+            // Even on error, resolve to prevent hanging
+            if (authReadyResolve) {
+              authReadyResolve();
+              authReadyResolve = null;
+            }
+          }
+        };
+        // Small delay to let the INITIAL_SESSION event fire first
+        setTimeout(checkSession, 50);
+      } else {
+        // Not cloud configured - resolve immediately
+        if (authReadyResolve) {
+          authReadyResolve();
+          authReadyResolve = null;
+        }
       }
 
       this.attachTodoSyncAdapter();
@@ -195,8 +243,9 @@ import {
       return this;
     },
 
-    handleAuthStateChange(event, user) {
-      if (event === 'SIGNED_IN' && user) {
+    async handleAuthStateChange(event, user) {
+      // Handle both SIGNED_IN (new OAuth sign-in) and INITIAL_SESSION (session restored) events
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && user) {
         this.currentUser = {
           id: user.id,
           email: user.email,
@@ -211,7 +260,8 @@ import {
           updatedAt: new Date().toISOString()
         };
         // Try to fetch profile from cloud if available
-        this.fetchOrCreateProfile(user).then(() => {
+        try {
+          await this.fetchOrCreateProfile(user);
           this.attachTodoSyncAdapter();
           this.attachQuizSyncAdapter();
           this.notifyListeners();
@@ -219,13 +269,26 @@ import {
           if (this.currentUser && this.currentUser.role !== 'admin') {
             this.incrementVisitCount().catch(console.error);
           }
-        });
+        } catch (e) {
+          console.error('Failed to handle auth state change:', e);
+        } finally {
+          // Resolve the auth-ready promise when auth state is settled
+          if (authReadyResolve) {
+            authReadyResolve();
+            authReadyResolve = null;
+          }
+        }
       } else if (event === 'SIGNED_OUT' || event === 'PASSWORD_RECOVERY') {
         this.currentUser = null;
         saveLocalSession(null);
         this.attachTodoSyncAdapter();
         this.attachQuizSyncAdapter();
         this.notifyListeners();
+        // Resolve auth-ready on sign out too
+        if (authReadyResolve) {
+          authReadyResolve();
+          authReadyResolve = null;
+        }
       }
     },
 

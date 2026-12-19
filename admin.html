@@ -122,6 +122,7 @@
         <button type="button" class="admin-tab" data-admin-tab="reviews">⭐ المراجعات</button>
         <button type="button" class="admin-tab" data-admin-tab="videos">🎬 الفيديوهات</button>
         <button type="button" class="admin-tab" data-admin-tab="export">💾 تصدير الكود</button>
+        <button type="button" class="admin-tab" data-admin-tab="users">👥 إدارة الطلاب والحسابات</button>
 
       <!-- TAB 1: Files & Doctors' Data -->
       <div class="admin-panel" data-admin-panel="files">
@@ -723,6 +724,74 @@
           <span class="mono-tag">window.ACADEMIC_DATA</span>
         </div>
         <pre class="admin-code-box mono-tag" id="admin-json-output"></pre>
+      </div>
+
+      <!-- TAB 8: Users Management -->
+      <div class="admin-panel" data-admin-panel="users" hidden>
+        <div class="admin-panel-header">
+          <h3>إدارة الطلاب والحسابات</h3>
+          <div class="admin-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="admin-purge-demo-btn">🗑️ مسح الحسابات الوهمية</button>
+            <button type="button" class="btn btn-primary btn-sm" id="admin-add-user-btn">+ إضافة طالب</button>
+          </div>
+        </div>
+
+        <div class="admin-grid" style="margin-top: 1rem;">
+          <div class="admin-form-col">
+            <div class="admin-search-filter" style="margin-bottom: 1rem;">
+              <input type="text" id="admin-users-search" placeholder="بحث بالاسم أو البريد الإلكتروني..." />
+            </div>
+            <div class="admin-items-list" id="admin-users-list"></div>
+          </div>
+          <div class="admin-output-col" style="min-width: 380px;">
+            <div id="admin-user-form-container">
+              <h4 style="margin:0 0 0.5rem;font-size:1rem;">تفاصيل الطالب</h4>
+              <form class="admin-form" id="admin-form-user">
+                <input type="hidden" name="uid" id="admin-user-uid" />
+                <div class="form-field">
+                  <label>الاسم الكامل</label>
+                  <input type="text" name="displayName" id="admin-user-name" class="todo-input" required />
+                </div>
+                <div class="form-field">
+                  <label>البريد الإلكتروني</label>
+                  <input type="email" name="email" id="admin-user-email" class="todo-input" required />
+                </div>
+                <div class="form-field">
+                  <label>المستوى الدراسي</label>
+                  <select name="academicLevel" id="admin-user-level" class="todo-select">
+                    <option value="level-1">الصف الأول</option>
+                    <option value="level-2">الصف الثاني</option>
+                    <option value="level-3">الصف الثالث</option>
+                    <option value="level-4">الصف الرابع</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label>المهام المكتملة</label>
+                  <input type="number" name="tasksCompleted" id="admin-user-tasks-completed" class="todo-input" min="0" value="0" />
+                </div>
+                <div class="form-field">
+                  <label>إجمالي المهام</label>
+                  <input type="number" name="totalTasks" id="admin-user-total-tasks" class="todo-input" min="1" value="0" />
+                </div>
+                <div class="form-field">
+                  <label>عرض الاسم على لوحة المتصدرين</label>
+                  <select name="showNameOnLeaderboard" id="admin-user-show-name" class="todo-select">
+                    <option value="true">نعم</option>
+                    <option value="false">لا</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label>كلمة المرور (اترك فارغة لتبقى كما هي)</label>
+                  <input type="password" name="password" id="admin-user-password" class="todo-input" placeholder="****" />
+                </div>
+                <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+                  <button type="submit" class="btn btn-primary" id="admin-save-user-btn">حفظ</button>
+                  <button type="button" class="btn btn-outline btn-danger" id="admin-cancel-user-btn">إلغاء</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -2193,6 +2262,9 @@
           showToast("تمت إضافة الفيديو بنجاح", "success");
         });
 
+        // Users Management
+        bindUsersManagement();
+
         bindQuizBankImporter();
       }
 
@@ -2422,6 +2494,218 @@
             }
           }
         });
+
+        document.getElementById("admin-signout-btn")?.addEventListener("click", async () => {
+          await window.StudentAuth?.signOut();
+          showToast("تم تسجيل الخروج من لوحة الإدارة", "info");
+        });
+
+        // ===== Users Management =====
+        let editingUserId = null;
+
+        function getLocalProfiles() {
+          try {
+            const raw = localStorage.getItem("abdohany_files_local_profiles_v1");
+            return raw ? JSON.parse(raw) : [];
+          } catch (e) { return []; }
+        }
+
+        function saveLocalProfiles(profiles) {
+          try {
+            localStorage.setItem("abdohany_files_local_profiles_v1", JSON.stringify(profiles));
+          } catch (e) {}
+        }
+
+        function isDemoAccount(uid) {
+          if (!uid) return true;
+          return uid.startsWith('student_demo_') || /student_g_/.test(uid);
+        }
+
+        function purgeDemoAccounts() {
+          const profiles = getLocalProfiles();
+          const realProfiles = profiles.filter((p) => !isDemoAccount(p.uid));
+          const removedCount = profiles.length - realProfiles.length;
+          saveLocalProfiles(realProfiles);
+          return removedCount;
+        }
+
+        function renderUsersList(filterText = "") {
+          const listEl = document.getElementById("admin-users-list");
+          if (!listEl) return;
+
+          let profiles = getLocalProfiles();
+          profiles = profiles.filter((p) => !isDemoAccount(p.uid));
+
+          if (filterText) {
+            const search = filterText.toLowerCase().trim();
+            profiles = profiles.filter((p) =>
+              (p.displayName || "").toLowerCase().includes(search) ||
+              (p.email || "").toLowerCase().includes(search)
+            );
+          }
+
+          if (profiles.length === 0) {
+            listEl.innerHTML = '<div class="admin-list-item" style="text-align:center;color:var(--text-muted);padding:1rem;">لا توجد حسابات طلابية مسجلة.</div>';
+            return;
+          }
+
+          listEl.innerHTML = profiles.map((p, idx) => {
+            const isDemo = isDemoAccount(p.uid);
+            return `
+              <div class="admin-list-item" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.75rem;border-left:3px solid ${isDemo ? 'var(--warning)' : 'var(--success)'}">
+                <div style="flex:1">
+                  <strong style="display:block;">${escapeHtml(p.displayName || 'بدون اسم')}</strong>
+                  <span class="mono-num" style="font-size:0.8rem;color:var(--text-muted);"><span class="mono-tag">${escapeHtml(p.email || '')}</span></span>
+                  <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">
+                    المستوى: ${p.academicLevel || 'غير محدد'} | المهام: ${p.tasksCompleted || 0}/${p.totalTasks || 0}
+                  </div>
+                </div>
+                <div style="display:flex;gap:0.25rem;">
+                  <button type="button" class="btn btn-outline btn-sm admin-btn-edit" data-uid="${escapeHtml(p.uid)}">تحرير</button>
+                  <button type="button" class="btn btn-outline btn-sm btn-danger admin-btn-delete" data-uid="${escapeHtml(p.uid)}">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          // Bind edit/delete buttons
+          document.querySelectorAll(".admin-btn-edit").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+              const uid = btn.getAttribute("data-uid");
+              loadUserForEdit(uid);
+            });
+          });
+          document.querySelectorAll(".admin-btn-delete").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+              const uid = btn.getAttribute("data-uid");
+              if (confirm("هل أنت متأكد من حذف هذا الطالب؟")) {
+                deleteUser(uid);
+              }
+            });
+          });
+        }
+
+        function loadUserForEdit(uid) {
+          const profiles = getLocalProfiles();
+          const profile = profiles.find(p => p.uid === uid);
+          if (!profile) return;
+
+          editingUserId = uid;
+          document.getElementById("admin-user-uid").value = uid;
+          document.getElementById("admin-user-name").value = profile.displayName || "";
+          document.getElementById("admin-user-email").value = profile.email || "";
+          document.getElementById("admin-user-level").value = profile.academicLevel || "level-2";
+          document.getElementById("admin-user-tasks-completed").value = profile.tasksCompleted || 0;
+          document.getElementById("admin-user-total-tasks").value = profile.totalTasks || 0;
+          document.getElementById("admin-user-show-name").value = String(profile.showNameOnLeaderboard !== false);
+          document.getElementById("admin-user-password").value = "";
+
+          document.getElementById("admin-save-user-btn").textContent = "تحديث الطالب";
+        }
+
+        function deleteUser(uid) {
+          let profiles = getLocalProfiles();
+          profiles = profiles.filter(p => p.uid !== uid);
+          saveLocalProfiles(profiles);
+          renderUsersList(document.getElementById("admin-users-search")?.value || "");
+          showToast("تم حذف الطالب بنجاح", "success");
+        }
+
+        function saveUserFromForm() {
+          const uid = document.getElementById("admin-user-uid").value.trim();
+          const displayName = document.getElementById("admin-user-name").value.trim();
+          const email = document.getElementById("admin-user-email").value.trim();
+          const academicLevel = document.getElementById("admin-user-level").value;
+          const tasksCompleted = Number(document.getElementById("admin-user-tasks-completed").value) || 0;
+          const totalTasks = Number(document.getElementById("admin-user-total-tasks").value) || tasksCompleted || 1;
+          const showNameOnLeaderboard = document.getElementById("admin-user-show-name").value === "true";
+          const password = document.getElementById("admin-user-password").value.trim();
+
+          let profiles = getLocalProfiles();
+          let profile;
+
+          if (uid) {
+            // Edit existing
+            profile = profiles.find(p => p.uid === uid);
+            if (profile) {
+              profile.displayName = displayName;
+              profile.email = email;
+              profile.academicLevel = academicLevel;
+              profile.tasksCompleted = tasksCompleted;
+              profile.totalTasks = totalTasks;
+              profile.showNameOnLeaderboard = showNameOnLeaderboard;
+              profile.updatedAt = new Date().toISOString();
+              if (password) profile.password = password;
+            }
+          } else {
+            // Create new
+            const newUid = 'student_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5);
+            profile = {
+              uid: newUid,
+              displayName,
+              email,
+              academicLevel,
+              tasksCompleted,
+              totalTasks,
+              showNameOnLeaderboard,
+              joinDate: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              password: password || 'temp123456'
+            };
+            profiles.push(profile);
+          }
+
+          saveLocalProfiles(profiles);
+          editingUserId = null;
+          document.getElementById("admin-form-user").reset();
+          document.getElementById("admin-user-uid").value = "";
+          document.getElementById("admin-save-user-btn").textContent = "+ إضافة طالب";
+          renderUsersList(document.getElementById("admin-users-search")?.value || "");
+          showToast(uid ? "تم تحديث الطالب" : "تم إضافة الطالب", "success");
+        }
+
+        function bindUsersManagement() {
+          // Tab switch for users
+          document.querySelector('[data-admin-tab="users"]').addEventListener("click", () => {
+            renderUsersList();
+          });
+
+          // Search filter
+          document.getElementById("admin-users-search")?.addEventListener("input", () => {
+            renderUsersList(document.getElementById("admin-users-search").value);
+          });
+
+          // Add new user button
+          document.getElementById("admin-add-user-btn")?.addEventListener("click", () => {
+            editingUserId = "";
+            document.getElementById("admin-form-user").reset();
+            document.getElementById("admin-user-uid").value = "";
+            document.getElementById("admin-save-user-btn").textContent = "+ إضافة طالب";
+          });
+
+          // Cancel edit
+          document.getElementById("admin-cancel-user-btn")?.addEventListener("click", () => {
+            editingUserId = null;
+            document.getElementById("admin-form-user").reset();
+            document.getElementById("admin-user-uid").value = "";
+            document.getElementById("admin-save-user-btn").textContent = "+ إضافة طالب";
+          });
+
+          // Save user form
+          document.getElementById("admin-form-user")?.addEventListener("submit", (e) => {
+            e.preventDefault();
+            saveUserFromForm();
+          });
+
+          // Purge demo accounts
+          document.getElementById("admin-purge-demo-btn")?.addEventListener("click", () => {
+            if (confirm("هل أنت متأكد من مسح جميع الحسابات الوهمية؟ هذه الإجراء لا يُعكس!")) {
+              const removed = purgeDemoAccounts();
+              showToast(`تم حذف ${removed} حسابًا وهميًا`, "success");
+              renderUsersList();
+            }
+          });
+        }
 
         document.getElementById("admin-signout-btn")?.addEventListener("click", async () => {
           await window.StudentAuth?.signOut();

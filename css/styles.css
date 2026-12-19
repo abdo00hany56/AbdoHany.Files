@@ -403,11 +403,11 @@ code {
   color: var(--accent);
 }
 
-[data-theme="light"] .icon-moon {
+[data-theme="dark"] .icon-moon {
   display: none;
 }
 
-[data-theme="dark"] .icon-sun {
+[data-theme="light"] .icon-sun {
   display: none;
 }
 

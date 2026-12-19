@@ -8,12 +8,29 @@
   <p>جاري إتمام تسجيل الدخول...</p>
   <script type="module">
     import { supabase } from './js/supabase.js';
-    const returnTo = sessionStorage.getItem('abdohany_auth_return') || './index.html';
-    sessionStorage.removeItem('abdohany_auth_return');
-    if (supabase?.auth?.getSession) {
-      await supabase.auth.getSession();
-    }
-    window.location.replace(returnTo);
+    import './js/auth-cloud.js';
+
+    (async () => {
+      const returnTo = sessionStorage.getItem('abdohany_auth_return') || './index.html';
+      sessionStorage.removeItem('abdohany_auth_return');
+
+      // Initialize StudentAuth which sets up auth state listener
+      // The listener handles SIGNED_IN and INITIAL_SESSION events
+      if (window.StudentAuth?.init) {
+        await window.StudentAuth.init();
+      }
+
+      // Wait for auth state to be ready (resolved when INITIAL_SESSION/SIGNED_IN completes)
+      // This ensures profile fetch completes before redirecting
+      if (window.StudentAuth?.authReady) {
+        await window.StudentAuth.authReady;
+      }
+
+      // Small delay to ensure localStorage is synced
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      window.location.replace(returnTo);
+    })();
   </script>
 </body>
 </html>
