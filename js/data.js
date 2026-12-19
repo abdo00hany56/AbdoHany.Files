@@ -22,7 +22,7 @@ window.ACADEMIC_DATA = {
     university: "علوم طنطا — CS",
     defaultLevelId: "level-2",
     defaultTermId: "term-1",
-    brandLogoUrl: "", // رابط أو مسار SVG/PNG للشعار المخصص (يُترك فارغاً لعرض شعار </> الافتراضي)
+    brandLogoUrl: "./LOGO.PNG", // رابط أو مسار SVG/PNG للشعار المخصص (يُترك فارغاً لعرض شعار </> الافتراضي)
     faviconUrl: "", // رابط Favicon (يرث brandLogoUrl أو الشعار الافتراضي عند تركه فارغاً)
     appleTouchIconUrl: "", // رابط Apple Touch Icon (يرث brandLogoUrl أو الشعار الافتراضي عند تركه فارغاً)
     whatsappGroupUrl: "https://chat.whatsapp.com/DMFsgwXRmkFDKT7rt39YwY", // ضع رابط جروب الواتساب الرسمي للتحديثات هنا
@@ -942,3 +942,17 @@ window.ACADEMIC_DATA = {
   global.sanitizeBrandUrl = sanitizeBrandUrl;
   global.applySiteBranding = applySiteBranding;
 })(window);
+(function () {
+  if (typeof document === "undefined") return;
+  const run = () => {
+    const meta = (window.ACADEMIC_DATA && window.ACADEMIC_DATA.meta) || {};
+    if (typeof window.applySiteBranding === "function") {
+      window.applySiteBranding(meta);
+    }
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run, { once: true });
+  } else {
+    run();
+  }
+})();
