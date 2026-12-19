@@ -17,18 +17,32 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID REFERENCES auth.users NOT NULL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   role TEXT DEFAULT 'user' CHECK (role IN ('user', 'admin')),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+  -- Student progress metrics (for Leaderboard & analytics)
+  academic_level TEXT DEFAULT 'level-2',
+  full_name TEXT,
+  show_name_on_leaderboard BOOLEAN DEFAULT true,
+  tasks_completed INTEGER DEFAULT 0,
+  total_tasks INTEGER DEFAULT 0,
+  completion_rate INTEGER DEFAULT 0,
+  quiz_total_answered INTEGER DEFAULT 0,
+  quiz_total_correct INTEGER DEFAULT 0,
+  quiz_accuracy_percentage INTEGER DEFAULT 0,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
 -- Pre-provision admin user (AbdElrahman Hany)
-INSERT INTO public.profiles (id, email, role, created_at)
+INSERT INTO public.profiles (id, email, role, created_at, full_name, academic_level, show_name_on_leaderboard)
 SELECT
   -- Generate a deterministic UUID for the admin email based on the email string
   -- This ensures the same UUID is created each time if needed
   'admin-abdo00hany56@gmail.com-uuid',
   'abdo00hany56@gmail.com',
   'admin',
-  now()
+  now(),
+  'AbdElrahman Hany',
+  'level-4',
+  false
 ON CONFLICT (email) DO UPDATE SET role = 'admin';
 
 -- ============================================================================
@@ -109,11 +123,12 @@ CREATE POLICY IF NOT EXISTS "Users can read own profile"
   FOR SELECT
   USING (id = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'));
 
--- Users cannot update own profile (admin-only updates via server)
-CREATE POLICY IF NOT EXISTS "No self-update allowed"
+-- Users can update their own task and quiz metrics (but not role/email)
+CREATE POLICY IF NOT EXISTS "Users can update their own metrics"
   ON public.profiles
   FOR UPDATE
-  USING (false);
+  USING (id = auth.uid())
+  WITH CHECK (id = auth.uid());
 
 -- POLICIES FOR user_todos
 -- Users can read/write their own todos

@@ -745,19 +745,35 @@ const StudentAuth = {
       // Local fallback / always update localStorage
       const profiles = loadLocalProfiles();
       const userId = this.currentUser.id || this.currentUser.uid;
-      const target = profiles.find((p) => p.uid === userId || p.id === userId);
+      let target = profiles.find((p) => p.uid === userId || p.id === userId);
 
-      if (target) {
+      if (!target) {
+        // Create new profile entry for user who doesn't exist yet
+        target = {
+          id: userId,
+          uid: userId,
+          email: this.currentUser.email || '',
+          displayName: this.currentUser.displayName || this.currentUser.email || '',
+          profilePhotoURL: this.currentUser.photoURL || '',
+          totalTasks: total,
+          tasksCompleted: completed,
+          completionRate: rate,
+          role: this.currentUser.role || 'student',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        profiles.push(target);
+      } else {
         target.totalTasks = total;
         target.tasksCompleted = completed;
         target.completionRate = rate;
         target.updatedAt = new Date().toISOString();
-
-        saveLocalProfiles(profiles);
-        this.currentUser = { ...target };
-        saveLocalSession(this.currentUser);
-        this.triggerLeaderboardUpdate();
       }
+
+      saveLocalProfiles(profiles);
+      this.currentUser = { ...target };
+      saveLocalSession(this.currentUser);
+      this.triggerLeaderboardUpdate();
     },
 
     async _syncMetricsToSupabase(metrics) {
@@ -802,21 +818,42 @@ const StudentAuth = {
       // Local fallback / always update localStorage
       const profiles = loadLocalProfiles();
       const userId = this.currentUser.id || this.currentUser.uid;
-      const target = profiles.find((p) => p.uid === userId || p.id === userId);
+      let target = profiles.find((p) => p.uid === userId || p.id === userId);
 
-      if (target) {
+      if (!target) {
+        // Create new profile entry for user who doesn't exist yet
+        target = {
+          id: userId,
+          uid: userId,
+          email: this.currentUser.email || '',
+          displayName: this.currentUser.displayName || this.currentUser.email || '',
+          profilePhotoURL: this.currentUser.photoURL || '',
+          totalTasks: 0,
+          tasksCompleted: 0,
+          completionRate: 0,
+          quizStats: {
+            totalAnswered,
+            totalCorrect,
+            accuracyPercentage: accuracy
+          },
+          role: this.currentUser.role || 'student',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        profiles.push(target);
+      } else {
         target.quizStats = {
           totalAnswered,
           totalCorrect,
           accuracyPercentage: accuracy
         };
         target.updatedAt = new Date().toISOString();
-
-        saveLocalProfiles(profiles);
-        this.currentUser = { ...target };
-        saveLocalSession(this.currentUser);
-        this.triggerLeaderboardUpdate();
       }
+
+      saveLocalProfiles(profiles);
+      this.currentUser = { ...target };
+      saveLocalSession(this.currentUser);
+      this.triggerLeaderboardUpdate();
     },
 
     /**
@@ -1057,8 +1094,26 @@ const StudentAuth = {
         const idx = profiles.findIndex((p) => p.uid === userId || p.id === userId);
         if (idx !== -1) {
           profiles[idx] = { ...this.currentUser };
+          // Ensure required leaderboard fields have defaults
+          if (!profiles[idx].totalTasks && !profiles[idx].tasksCompleted) {
+            profiles[idx].totalTasks = profiles[idx].totalTasks || 0;
+            profiles[idx].tasksCompleted = profiles[idx].tasksCompleted || 0;
+            profiles[idx].completionRate = profiles[idx].completionRate || 0;
+          }
         } else {
-          profiles.push({ ...this.currentUser });
+          profiles.push({
+            id: userId,
+            uid: userId,
+            email: this.currentUser.email || '',
+            displayName: this.currentUser.displayName || this.currentUser.email || '',
+            profilePhotoURL: this.currentUser.photoURL || '',
+            totalTasks: 0,
+            tasksCompleted: 0,
+            completionRate: 0,
+            role: this.currentUser.role || 'student',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          });
         }
       }
 
@@ -1067,8 +1122,8 @@ const StudentAuth = {
         profiles = profiles.filter((p) => p.academicLevel === levelFilter);
       }
 
-      // Filter by sensible task threshold (at least MIN_TASKS_FOR_LEADERBOARD tasks)
-      const qualified = profiles.filter((p) => (p.totalTasks || 0) >= MIN_TASKS_FOR_LEADERBOARD);
+      // Filter by sensible task threshold (at least MIN_TASKS_FOR_LEADERBOARD completed tasks)
+      const qualified = profiles.filter((p) => (p.tasksCompleted || 0) >= MIN_TASKS_FOR_LEADERBOARD);
 
       // Rank tie-breakers:
       // 1. Completion Percentage (completionRate) - desc

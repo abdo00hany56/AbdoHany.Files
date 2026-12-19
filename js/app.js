@@ -24,6 +24,7 @@
   const VIDEOS_STORAGE_KEY = "abdo_videos_v1";
 
   const TOTAL_VISITS_KEY = "abdohany_files_total_visits_v1";
+  const NOTIFICATIONS_READ_KEY = "abdohany_files_notifications_read_v1";
 
   const ALLOWED_LEVEL_IDS = ["level-1", "level-2", "level-3", "level-4"];
   const ALLOWED_TERM_IDS = ["term-1", "term-2"];
@@ -144,7 +145,101 @@
         dropdown.setAttribute("hidden", "");
       }
     }
-}
+  }
+
+  function getReadNotifications() {
+    try {
+      const raw = localStorage.getItem(NOTIFICATIONS_READ_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function markNotificationAsRead(id) {
+    const read = getReadNotifications();
+    if (!read.includes(id)) {
+      read.push(id);
+      localStorage.setItem(NOTIFICATIONS_READ_KEY, JSON.stringify(read));
+      renderNotifications();
+    }
+  }
+
+  function markAllNotificationsAsRead() {
+    const allIds = (appData.updates || []).map(u => u.id);
+    localStorage.setItem(NOTIFICATIONS_READ_KEY, JSON.stringify(allIds));
+    renderNotifications();
+    showToast("تم تحديد الكل كمقروء");
+  }
+
+  function clearAllNotifications() {
+    // Clear all notifications by marking all as read and displaying empty state
+    const allIds = (appData.updates || []).map(u => u.id);
+    localStorage.setItem(NOTIFICATIONS_READ_KEY, JSON.stringify(allIds));
+    const list = document.getElementById("notifications-list");
+    const badge = document.getElementById("notification-badge");
+    if (list) {
+      list.innerHTML = `
+        <div class="notifications-empty">
+          <p>لا توجد إشعارات حالياً</p>
+        </div>
+      `;
+    }
+    if (badge) {
+      badge.textContent = "0";
+      badge.hidden = true;
+    }
+    showToast("تم حذف جميع الإشعارات");
+  }
+
+  function renderNotifications() {
+    const list = document.getElementById("notifications-list");
+    const badge = document.getElementById("notification-badge");
+    if (!list) return;
+
+    const updates = appData.updates || [];
+    const readIds = getReadNotifications();
+    const unreadCount = updates.filter(u => !readIds.includes(u.id)).length;
+
+    // Update Badge
+    if (badge) {
+      badge.textContent = unreadCount;
+      badge.hidden = unreadCount === 0;
+    }
+
+    if (updates.length === 0) {
+      list.innerHTML = `
+        <div class="notifications-empty">
+          <p>لا توجد إشعارات حالياً</p>
+        </div>
+      `;
+      return;
+    }
+
+    list.innerHTML = updates.map(u => {
+      const isRead = readIds.includes(u.id);
+      return `
+        <div class="notification-item ${isRead ? "" : "unread"}" data-id="${u.id}" role="listitem">
+          <div class="notification-content">
+            <div class="notification-header">
+              <span class="notification-badge-tag">${escapeHtml(u.badge || "تحديث")}</span>
+              <span class="notification-time">${escapeHtml(u.createdAt || "")}</span>
+            </div>
+            <h4 class="notification-title">${escapeHtml(u.title)}</h4>
+            <p class="notification-body">${escapeHtml(u.body)}</p>
+          </div>
+          ${isRead ? "" : '<span class="unread-dot" aria-label="غير مقروء"></span>'}
+        </div>
+      `;
+    }).join("");
+
+    // Add click events to mark as read
+    list.querySelectorAll(".notification-item").forEach(item => {
+      item.addEventListener("click", () => {
+        markNotificationAsRead(item.getAttribute("data-id"));
+      });
+    });
+  }
 
   function getStudentLevels() {
     const all = appData.levels || [];
@@ -1377,7 +1472,6 @@ window.abdoAuth = {
       container.innerHTML = `
         <div class="subject-card" style="padding:1.5rem;">
           <div class="empty-state">
-            <div class="empty-state-code">{ bookmarks: [] }</div>
             <h3>لسه مفيش حاجة محفوظة هنا</h3>
             <p>دوس على 🏷️ في أي ملف عشان تركنه هنا وترجعله بسرعة قبل الامتحان.</p>
           </div>
@@ -2741,6 +2835,8 @@ window.abdoAuth = {
 
     // Notification bell button
     document.getElementById("notification-bell-btn")?.addEventListener("click", toggleNotificationsDropdown);
+    document.getElementById("mark-all-read-btn")?.addEventListener("click", markAllNotificationsAsRead);
+    document.getElementById("clear-notifications-btn")?.addEventListener("click", clearAllNotifications);
 
     document.getElementById("home-open-levels-btn")?.addEventListener("click", () => {
       switchView("levels");
@@ -2866,8 +2962,10 @@ window.abdoAuth = {
       renderVideosSection(container, e.target.value);
     });
 
-    // Initial render
+    // Initial render - set the initial view based on state
+    switchView(state.activeView);
     renderHomeShortcuts();
+    renderNotifications();
     syncTodoSubjects();
   }
 

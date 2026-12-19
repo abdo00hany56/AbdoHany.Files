@@ -309,6 +309,12 @@
       }
 
       this.save();
+      // Sync metrics to user profile so Leaderboard reflects completed tasks
+      const total = this.tasks.length;
+      const completed = this.tasks.filter((t) => t.completed).length;
+      if (window.StudentAuth) {
+        window.StudentAuth.syncStudentMetricsFromTodo({ total, completed });
+      }
       this.renderAll();
     },
 
@@ -316,6 +322,12 @@
       this.tasks = this.tasks.filter((t) => t.id !== id);
       if (this.editingId === id) this.editingId = null;
       this.save();
+      // Sync metrics to user profile after deleting a task
+      const total = this.tasks.length;
+      const completed = this.tasks.filter((t) => t.completed).length;
+      if (window.StudentAuth) {
+        window.StudentAuth.syncStudentMetricsFromTodo({ total, completed });
+      }
       this.renderAll();
       this.notify("المهمة اتمسحت", "info");
     },
@@ -340,6 +352,12 @@
       }
       this.editingId = null;
       this.save();
+      // Sync metrics to user profile after updating a task
+      const total = this.tasks.length;
+      const completed = this.tasks.filter((t) => t.completed).length;
+      if (window.StudentAuth) {
+        window.StudentAuth.syncStudentMetricsFromTodo({ total, completed });
+      }
       this.renderAll();
       this.notify("المهمة اتعدلت تمام", "success");
     },
@@ -349,6 +367,12 @@
       if (completedCount === 0) return;
       this.tasks = this.tasks.filter((t) => !t.completed);
       this.save();
+      // Sync metrics to user profile after clearing completed tasks
+      const total = this.tasks.length;
+      const completed = this.tasks.filter((t) => t.completed).length;
+      if (window.StudentAuth) {
+        window.StudentAuth.syncStudentMetricsFromTodo({ total, completed });
+      }
       this.renderAll();
       this.notify(`شِلنا ${completedCount} مهمة خالصة`, "info");
     },
