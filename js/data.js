@@ -22,8 +22,14 @@ window.ACADEMIC_DATA = {
     university: "علوم طنطا — CS",
     defaultLevelId: "level-2",
     defaultTermId: "term-1",
-    whatsappGroupUrl: "https://chat.whatsapp.com/", // ضع رابط جروب الواتساب الرسمي للتحديثات هنا
-    reportContactUrl: "https://wa.me/", // رابط التواصل للإبلاغ عن الأخطاء أو الاستفسارات
+    brandLogoUrl: "", // رابط أو مسار SVG/PNG للشعار المخصص (يُترك فارغاً لعرض شعار </> الافتراضي)
+    faviconUrl: "", // رابط Favicon (يرث brandLogoUrl أو الشعار الافتراضي عند تركه فارغاً)
+    appleTouchIconUrl: "", // رابط Apple Touch Icon (يرث brandLogoUrl أو الشعار الافتراضي عند تركه فارغاً)
+    whatsappGroupUrl: "https://chat.whatsapp.com/DMFsgwXRmkFDKT7rt39YwY", // ضع رابط جروب الواتساب الرسمي للتحديثات هنا
+    telegramUrl: "", // رابط قناة أو جروب تيليجرام الرسمي
+    youtubeUrl: "https://www.youtube.com/@AbdoHanyFiles", // رابط قناة يوتيوب للشروحات
+    githubUrl: "", // رابط حساب أو مستودع GitHub الرسمي
+    reportContactUrl: "", // رابط التواصل للإبلاغ عن الأخطاء أو الاستفسارات
     studyTips: [
       "اكتب الكود بإيدك أول ما تفهم الفكرة — القراية لوحدها في البرمجة بتطير.",
       "المذكرات الكبيرة (زي الـ 61 صفحة) قسّمها على 3 جلسات Pomodoro عشان متفصلش.",
@@ -32,6 +38,71 @@ window.ACADEMIC_DATA = {
       "ده مجهود طلابي مساعد جنب المحاضرات والسكاشن، مش بديل عن الحضور طبعاً."
     ]
   },
+
+  /**
+   * التحديثات والإشعارات (Notifications Feed)
+   * يمكن إضافة أي عدد من التحديثات، كل تحديث يحتوي على:
+   * - id: معرف فريد
+   * - title: عنوان التحديث
+   * - body: نص التحديث (اختياري)
+   * - levelId: مستوى محدد أو "all" لكل المستويات
+   * - badge: شارة مثل "تحديث جديد" أو "هام"
+   * - image: رابط صورة (اختياري)
+   * - createdAt: تاريخ الإنشاء بصيغة ISO أو نصية
+   * - readBy: مصفوفة userIds الذين قرأوا التحديث (للإدارة الداخلية)
+   */
+  updates: [
+    {
+      id: "update-1",
+      title: "📚 إضافة ملفات جديدة للمستوى الثاني - الترم الأول",
+      body: "تم رفع مذكرة البرمجة المتقدمة (61 صفحة) وبنك أسئلة التتبع (120 سؤال) وقسم عملي جديد.",
+      levelId: "level-2",
+      badge: "محتوى جديد",
+      image: null,
+      createdAt: "2026-12-10",
+      readBy: []
+    },
+    {
+      id: "update-2",
+      title: "🎓 جدول امتحانات الفاينال للفصل الدراسي الأول",
+      body: "برمجة متقدمة: 18 يناير | هياكل البيانات: 23 يناير | المنطق الرقمي: 25 يناير",
+      levelId: "all",
+      badge: "هام جداً",
+      image: null,
+      createdAt: "2026-12-08",
+      readBy: []
+    },
+    {
+      id: "update-3",
+      title: "🔧 تحديث: إضافة مسار مهارات التطوير (Git/GitHub)",
+      body: "مسار جديد تحت 'مسار عام ومهارات' يحتوي على شيت أوامر Git الأساسي والمراجع العملية.",
+      levelId: "general-track",
+      badge: "مسار جديد",
+      image: null,
+      createdAt: "2026-12-01",
+      readBy: []
+    },
+    {
+      id: "update-4",
+      title: "📝 تنويه: رابط قناة التليجرام تم تحديثه",
+      body: "يمكنك الانضمام من قسم 'المزيد' للتواصل مع زملائك والحصول على التحديثات أول بأول.",
+      levelId: "all",
+      badge: "تنويه",
+      image: null,
+      createdAt: "2026-11-28",
+      readBy: []
+    },
+    {
+      id: "update-5",
+      title: "📖 مراجعة شاملة: ليلة امتحان هياكل البيانات",
+      body: "تم إضافة مقارنة شاملة لكل هياكل البيانات مع جداول Big-O وخوارزميات BFS/DFS.",
+      levelId: "level-2",
+      badge: "مراجعة",
+      image: null,
+      createdAt: "2026-12-05",
+      readBy: []
+    }
+  ],
 
   /**
    * الفرق الدراسية والمسارات المتاحة (مفتوحة للتوسيع)
@@ -120,6 +191,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "prog-study-guide-61",
+              order: 1,
               title: "Programming - Study Guide (61 pages)",
               description:
                 "الدليل الدراسي الشامل لمادة البرمجة: يشرح الفصول الأساسية من البدايات، الدوال، المؤشرات، الكلاسات، الوراثة، وتعدد الأشكال مع أمثلة محلولة ومقارنات مركزة.",
@@ -132,10 +204,12 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Study Guide", "OOP", "C++", "Pointers", "61 Pages", "شامل"],
-              badge: "الأكثر تحميلاً"
+              badge: "الأكثر تحميلاً",
+              image: null
             },
             {
               id: "prog-oop-cheatsheet",
+              order: 2,
               title: "ملخص سريع: OOP Concepts & UML Mapping",
               description:
                 "ورقة مراجعة مركزة للفروقات بين Encapsulation, Inheritance, Polymorphism, Abstraction مع أمثلة كود مختصرة.",
@@ -148,7 +222,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["OOP", "UML", "ملخص", "CheatSheet"],
-              badge: "ملخص سريع"
+              badge: "ملخص سريع",
+              image: null
             }
           ]
         },
@@ -159,6 +234,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "prog-trace-output-bank",
+              order: 1,
               title: "بنك أسئلة تتبع الكود (Trace the Output) — 120 سؤال",
               description:
                 "تجميعة أسئلة الاختيار من متعدد وتتبع المخرجات على المؤشرات، الـ Constructors/Destructors، والـ Virtual Functions.",
@@ -171,7 +247,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Trace Output", "MCQ", "Pointers", "أسئلة محلولة"],
-              badge: null
+              badge: null,
+              image: null
             }
           ]
         },
@@ -182,6 +259,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "prog-labs-repo",
+              order: 1,
               title: "مستودع حلول سكاشن العملي (C++ Lab Solutions)",
               description:
                 "كود السكاشن الأسبوعية مرتب حسب رقم المعمل مع تعليقات توضيحية وملفات الإدخال للاختبار.",
@@ -192,7 +270,8 @@ window.ACADEMIC_DATA = {
               previewUrl: "https://github.com",
               downloadUrl: "https://github.com",
               tags: ["GitHub", "C++", "Labs", "Code"],
-              badge: "كود عملي"
+              badge: "كود عملي",
+              image: null
             }
           ]
         },
@@ -203,6 +282,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "prog-midterm-archive",
+              order: 1,
               title: "امتحانات الميدتيرم والفاينال (2022 - 2025) بالإجابات",
               description:
                 "امتحانات سنين فاتت من علوم طنطا ومعاها حلولها.",
@@ -215,7 +295,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Midterm", "Final", "Tanta CS", "امتحانات"],
-              badge: "مهم جداً"
+              badge: "مهم جداً",
+              image: null
             }
           ]
         },
@@ -226,6 +307,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "prog-doc-slides-oop",
+              order: 1,
               title: "سلايدات المحاضرات الرسمية (Lectures 1 - 6)",
               description:
                 "سلايدات الدكتور: مقدمة OOP، المؤشرات، الكلاسات، والوراثة.",
@@ -238,10 +320,12 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Slides", "Official", "داتا الدكاترة"],
-              badge: "سلايدات رسمية"
+              badge: "سلايدات رسمية",
+              image: null
             },
             {
               id: "prog-doc-ref-book",
+              order: 2,
               title: "المرجع المعتمد: C++ How to Program (Deitel)",
               description:
                 "مرجع القسم للـ Pointers والـ Polymorphism.",
@@ -252,7 +336,8 @@ window.ACADEMIC_DATA = {
               previewUrl: "https://en.cppreference.com/w/",
               downloadUrl: "https://en.cppreference.com/w/",
               tags: ["Reference", "C++", "مراجع"],
-              badge: "مرجع رسمي"
+              badge: "مرجع رسمي",
+              image: null
             }
           ]
         }
@@ -277,6 +362,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "ds-notes-ch1-4",
+              order: 1,
               title: "مذكرة هياكل البيانات: Complexity, Arrays & Linked Lists",
               description:
                 "شرح بصري للـ Time/Space Complexity وتطبيقات الـ Singly & Doubly Linked Lists خطوة بخطوة.",
@@ -289,10 +375,12 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Big-O", "Linked List", "Complexity", "شروحات"],
-              badge: "شرح منسق"
+              badge: "شرح منسق",
+              image: null
             },
             {
               id: "ds-trees-visual",
+              order: 2,
               title: "محاكاة تفاعلية: BST & AVL Trees Operations",
               description:
                 "رابط أداة بصرية لمتابعة عمليات الإدراج والحذف والدوران في الأشجار الثنائية.",
@@ -303,7 +391,8 @@ window.ACADEMIC_DATA = {
               previewUrl: "https://visualgo.net/en/bst",
               downloadUrl: "https://visualgo.net/en/bst",
               tags: ["Trees", "BST", "AVL", "Visual"],
-              badge: "تفاعلي"
+              badge: "تفاعلي",
+              image: null
             }
           ]
         },
@@ -314,6 +403,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "ds-final-recap",
+              order: 1,
               title: "ليلة الامتحان — مقارنة شاملة لكل هياكل البيانات",
               description:
                 "جدول مقارنات Big-O لجميع العمليات، تحويلات Infix/Postfix، وخوارزميات BFS و DFS.",
@@ -326,7 +416,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Final Review", "Stack", "Queue", "Graphs", "مراجعة"],
-              badge: "ليلة الامتحان"
+              badge: "ليلة الامتحان",
+              image: null
             }
           ]
         },
@@ -357,6 +448,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "disc-logic-proofs",
+              order: 1,
               title: "ملخص المنطق وطرق الإثبات (Logic & Proof Techniques)",
               description:
                 "تبسيط جداول الصواب، الاستنتاج الرياضي (Mathematical Induction)، وقواعد الاستدلال.",
@@ -369,7 +461,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Logic", "Induction", "Proofs", "رياضيات متقطعة"],
-              badge: null
+              badge: null,
+              image: null
             }
           ]
         },
@@ -380,6 +473,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "disc-sheets-solved",
+              order: 1,
               title: "شيتات السكاشن محلولة بالكامل (Sheets 1 to 6)",
               description:
                 "حلول نموذجية لجميع تمارين المنهج في العد والعلاقات ونظرية الأعداد.",
@@ -392,7 +486,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Sheets", "Combinatorics", "Relations", "شيتات"],
-              badge: "محلول"
+              badge: "محلول",
+              image: null
             }
           ]
         }
@@ -417,6 +512,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "dld-kmap-guide",
+              order: 1,
               title: "دليل خرائط كارنوف وتبسيط الدوائر (K-Map & Flip-Flops)",
               description:
                 "أمثلة متدرجة من 3 و4 متغيرات، Multiplexers، والـ JK / D Flip-Flops.",
@@ -429,7 +525,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["K-Map", "Boolean", "Flip-Flop", "Logic"],
-              badge: "شامل"
+              badge: "شامل",
+              image: null
             }
           ]
         }
@@ -457,6 +554,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "algo-dp-patterns",
+              order: 1,
               title: "مدخل عملي للبرمجة الديناميكية (Dynamic Programming)",
               description:
                 "شرح Memoization و Tabulation على مسائل Knapsack و LCS و Fibonacci.",
@@ -469,7 +567,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["DP", "Greedy", "Recursion", "Algorithms"],
-              badge: "مبسط"
+              badge: "مبسط",
+              image: null
             }
           ]
         }
@@ -497,6 +596,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "cs101-number-systems",
+              order: 1,
               title: "أساسيات الأنظمة العددية والتحويلات (Binary / Hex)",
               description:
                 "شرح التحويل بين الأنظمة العددية والتمثيل الثنائي للأعداد السالبة (Two's Complement).",
@@ -509,7 +609,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Binary", "Hex", "Architecture", "سنة أولى"],
-              badge: "أساسيات"
+              badge: "أساسيات",
+              image: null
             }
           ]
         }
@@ -537,6 +638,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "os-scheduling-guide",
+              order: 1,
               title: "ملخص خوارزميات جدولة المعالج (CPU Scheduling & Deadlocks)",
               description:
                 "مسائل محلولة على FCFS, SJF, Round Robin و Banker's Algorithm.",
@@ -549,7 +651,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["CPU Scheduling", "Deadlock", "Semaphores", "OS"],
-              badge: "شامل"
+              badge: "شامل",
+              image: null
             }
           ]
         },
@@ -560,6 +663,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "os-linux-bash",
+              order: 1,
               title: "دليل أوامر Linux & Shell Scripting للمعمل",
               description:
                 "أهم الأوامر وإدارة العمليات والصلاحيات وكتابة سكريبتات Bash الأساسية.",
@@ -570,7 +674,8 @@ window.ACADEMIC_DATA = {
               previewUrl: "https://tldp.org/LDP/Bash-Beginners-Guide/html/",
               downloadUrl: "https://tldp.org/LDP/Bash-Beginners-Guide/html/",
               tags: ["Linux", "Bash", "Shell", "عملي"],
-              badge: "مرجع عملي"
+              badge: "مرجع عملي",
+              image: null
             }
           ]
         }
@@ -598,6 +703,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "ai-search-heuristics",
+              order: 1,
               title: "مذكرة خوارزميات البحث (Informed Search & Alpha-Beta Pruning)",
               description:
                 "أمثلة محلولة على A* Search و Alpha-Beta Pruning في ألعاب البحث.",
@@ -610,7 +716,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["A*", "Minimax", "Heuristics", "AI"],
-              badge: "مراجعة"
+              badge: "مراجعة",
+              image: null
             }
           ]
         }
@@ -638,6 +745,7 @@ window.ACADEMIC_DATA = {
           items: [
             {
               id: "git-quickstart-sheet",
+              order: 1,
               title: "Git & GitHub Essential Commands Cheatsheet",
               description:
                 "أهم الأوامر اليومية للـ Commit, Branch, Merge, Pull Request وحل التعارضات.",
@@ -650,7 +758,8 @@ window.ACADEMIC_DATA = {
               downloadUrl:
                 "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
               tags: ["Git", "GitHub", "Workflow", "أدوات"],
-              badge: "مسار عام"
+              badge: "مسار عام",
+              image: null
             }
           ]
         }
@@ -747,3 +856,89 @@ window.ACADEMIC_DATA = {
     }
   ]
 };
+
+/**
+ * ============================================================================
+ * Centralized Brand Assets & Runtime Override Helper
+ * ============================================================================
+ */
+(function (global) {
+  const DEFAULT_SVG =
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+        '<defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">' +
+        '<stop offset="0%" stop-color="#1E3A8A"/>' +
+        '<stop offset="100%" stop-color="#0D9488"/>' +
+        "</linearGradient></defs>" +
+        '<rect width="64" height="64" rx="16" fill="url(#g)"/>' +
+        '<text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="700" font-size="25">&lt;/&gt;</text>' +
+      "</svg>"
+    );
+
+  function sanitizeBrandUrl(url) {
+    const raw = String(url || "").trim();
+    if (!raw) return "";
+    if (/^(javascript|vbscript):/i.test(raw)) return "";
+    if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml|x-icon|vnd\.microsoft\.icon)(;base64|,)/i.test(raw)) {
+      return raw;
+    }
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (/^(\.\/|\/)?[a-z0-9_\-./]+(\?[a-z0-9_=&%-]*)?$/i.test(raw)) return raw;
+    return "";
+  }
+
+  function upsertHeadLink(id, rel, href, type) {
+    if (typeof document === "undefined" || !document.head) return;
+    let link = document.getElementById(id) || document.querySelector(`link[rel="${rel}"]`);
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = rel;
+      document.head.appendChild(link);
+    }
+    link.id = id;
+    if (type) link.type = type;
+    else link.removeAttribute("type");
+    link.href = href;
+  }
+
+  function applySiteBranding(meta = {}) {
+    if (typeof document === "undefined") return;
+    const brandName = meta.brandName || "AbdoHany.Files";
+    const logoUrl = sanitizeBrandUrl(meta.brandLogoUrl);
+    const faviconUrl = sanitizeBrandUrl(meta.faviconUrl) || logoUrl || DEFAULT_SVG;
+    const appleIconUrl = sanitizeBrandUrl(meta.appleTouchIconUrl) || logoUrl || DEFAULT_SVG;
+
+    const favType = faviconUrl.startsWith("data:image/svg+xml") || /\.svg(\?|$)/i.test(faviconUrl)
+      ? "image/svg+xml"
+      : "";
+    upsertHeadLink("site-favicon", "icon", faviconUrl, favType);
+    upsertHeadLink("site-apple-touch-icon", "apple-touch-icon", appleIconUrl, "");
+
+    const targets = document.querySelectorAll("[data-brand-logo], .brand-glyph");
+    targets.forEach((el) => {
+      if (logoUrl) {
+        el.classList.add("brand-glyph--has-img");
+        el.innerHTML = "";
+        const img = document.createElement("img");
+        img.className = "brand-logo-img";
+        img.src = logoUrl;
+        img.alt = brandName;
+        img.onerror = () => {
+          el.classList.remove("brand-glyph--has-img");
+          el.textContent = "</>";
+        };
+        el.appendChild(img);
+      } else {
+        el.classList.remove("brand-glyph--has-img");
+        el.textContent = "</>";
+      }
+    });
+  }
+
+  global.BRAND_ASSETS = {
+    defaultSvg: DEFAULT_SVG
+  };
+  global.sanitizeBrandUrl = sanitizeBrandUrl;
+  global.applySiteBranding = applySiteBranding;
+})(window);

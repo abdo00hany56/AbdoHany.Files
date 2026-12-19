@@ -3,49 +3,38 @@
  * AbdoHany.Files — Auth, Student Profiles & Cloud Sync Engine (js/auth-cloud.js)
  * ============================================================================
  * Phase 3 Integration:
- * 1. Authentication & Student Profiles (Firebase / Supabase + Local Cloud Fallback)
+ * 1. Authentication & Student Profiles (Supabase with Local Cloud Fallback)
  * 2. Real-Time Cloud Sync for Study To-Do List (`js/todo.js`)
  * 3. Competitive Leaderboard with Name Privacy Toggle & Level Filtering
  * ============================================================================
  */
 
+import {
+  supabase,
+  fetchUserTodos,
+  saveTodosToCloud,
+  onAuthStateChange,
+  incrementVisitCount as incrementVisitCountFn
+} from './supabase.js';
+
 (function (global) {
   "use strict";
 
-  /* ============================================================================
-   * CONFIGURATION PLACEHOLDERS (Firebase / Supabase API Keys)
-   * ============================================================================
-   * Paste your Firebase or Supabase API keys below to connect real cloud backend.
-   * If left empty, the system runs on built-in Local Cloud Storage Engine
-   * which simulates auth, Firestore real-time sync, and leaderboard seamlessly.
-   * ============================================================================ */
-
-  const FIREBASE_CONFIG = {
-    apiKey: "",           // e.g. "AIzaSyD-XXXXXXXXXXXXXXXX"
-    authDomain: "",       // e.g. "abdohany-files.firebaseapp.com"
-    projectId: "",        // e.g. "abdohany-files"
-    storageBucket: "",    // e.g. "abdohany-files.appspot.com"
-    messagingSenderId: "", // e.g. "123456789"
-    appId: ""             // e.g. "1:123456789:web:abcdef"
-  };
-
-  const SUPABASE_CONFIG = {
-    url: "",              // e.g. "https://xyz.supabase.co"
-    anonKey: ""           // e.g. "eyJhbGci..."
-  };
-
-  const SESSION_KEY = "abdohany_files_student_session_v3";
-  const PROFILES_STORAGE_KEY = "abdohany_files_student_profiles_v3";
+  const AUTH_CLOUD_KEY = "abdohany_files_auth_cloud_v1";
   const CLOUD_TASKS_PREFIX = "abdohany_files_cloud_tasks_";
   const CLOUD_SCORES_PREFIX = "abdohany_files_cloud_scores_";
+  const LOCAL_PROFILES_KEY = "abdohany_files_local_profiles_v1";
 
-  const MIN_TASKS_FOR_LEADERBOARD = 3;
+  const MIN_TASKS_FOR_LEADERBOARD = 1;
+
+  const DEMO_PASSWORD = "demo123456";
 
   const DEMO_STUDENTS = [
     {
       uid: "student_demo_1",
       displayName: "أحمد محمود",
       email: "ahmed@tanta.edu.eg",
+      password: DEMO_PASSWORD,
       academicLevel: "level-2",
       showNameOnLeaderboard: true,
       tasksCompleted: 12,
@@ -58,6 +47,7 @@
       uid: "student_demo_2",
       displayName: "سارة علي",
       email: "sara@tanta.edu.eg",
+      password: DEMO_PASSWORD,
       academicLevel: "level-2",
       showNameOnLeaderboard: true,
       tasksCompleted: 10,
@@ -70,8 +60,9 @@
       uid: "student_demo_3",
       displayName: "محمد عبد الله",
       email: "anon1@tanta.edu.eg",
+      password: DEMO_PASSWORD,
       academicLevel: "level-3",
-      showNameOnLeaderboard: false, // Masked identity (طالب مجهول)
+      showNameOnLeaderboard: false,
       tasksCompleted: 9,
       totalTasks: 11,
       completionRate: 82,
@@ -82,6 +73,7 @@
       uid: "student_demo_4",
       displayName: "مريم حسن",
       email: "mariam@tanta.edu.eg",
+      password: DEMO_PASSWORD,
       academicLevel: "level-1",
       showNameOnLeaderboard: true,
       tasksCompleted: 7,
@@ -94,8 +86,9 @@
       uid: "student_demo_5",
       displayName: "يوسف إبراهيم",
       email: "anon2@tanta.edu.eg",
+      password: DEMO_PASSWORD,
       academicLevel: "level-4",
-      showNameOnLeaderboard: false, // Masked identity (طالب مجهول)
+      showNameOnLeaderboard: false,
       tasksCompleted: 8,
       totalTasks: 11,
       completionRate: 73,
@@ -106,9 +99,9 @@
 
   function loadLocalProfiles() {
     try {
-      const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
+      const raw = localStorage.getItem(LOCAL_PROFILES_KEY);
       if (!raw) {
-        localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(DEMO_STUDENTS));
+        localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(DEMO_STUDENTS));
         return JSON.parse(JSON.stringify(DEMO_STUDENTS));
       }
       const parsed = JSON.parse(raw);
@@ -120,7 +113,7 @@
 
   function saveLocalProfiles(profiles) {
     try {
-      localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+      localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(profiles));
     } catch (e) {
       // ignore
     }
@@ -128,7 +121,7 @@
 
   function loadLocalSession() {
     try {
-      const raw = localStorage.getItem(SESSION_KEY);
+      const raw = localStorage.getItem(AUTH_CLOUD_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
@@ -138,9 +131,9 @@
   function saveLocalSession(user) {
     try {
       if (user) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        localStorage.setItem(AUTH_CLOUD_KEY, JSON.stringify(user));
       } else {
-        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(AUTH_CLOUD_KEY);
       }
     } catch (e) {
       // ignore
@@ -159,26 +152,10 @@
     isCloudConfigured: false,
 
     init() {
-      // Check if Firebase or Supabase is configured
-      if (
-        FIREBASE_CONFIG.apiKey &&
-        FIREBASE_CONFIG.apiKey !== "YOUR_FIREBASE_API_KEY" &&
-        global.firebase
-      ) {
-        this.providerType = "firebase";
-        this.isCloudConfigured = true;
-        try {
-          if (!global.firebase.apps.length) {
-            global.firebase.initializeApp(FIREBASE_CONFIG);
-          }
-        } catch (e) {
-          console.warn("Firebase initialization warning:", e);
-        }
-      } else if (
-        SUPABASE_CONFIG.url &&
-        SUPABASE_CONFIG.url !== "YOUR_SUPABASE_URL" &&
-        global.supabase
-      ) {
+      // Check Supabase availability
+      const isSupabaseAvailable = typeof supabase !== 'undefined' && supabase.auth;
+
+      if (isSupabaseAvailable) {
         this.providerType = "supabase";
         this.isCloudConfigured = true;
       } else {
@@ -186,22 +163,145 @@
         this.isCloudConfigured = false;
       }
 
-      // Load active session
+      // Load active session from localStorage
       this.currentUser = loadLocalSession();
       if (this.currentUser) {
         // Refresh profile metrics from store
         const profiles = loadLocalProfiles();
-        const found = profiles.find((p) => p.uid === this.currentUser.uid);
+        const userId = this.currentUser.id || this.currentUser.uid;
+        const found = profiles.find((p) => p.uid === userId || p.id === userId);
         if (found) {
           this.currentUser = { ...found };
           saveLocalSession(this.currentUser);
         }
       }
 
+      // Set up auth state listener for Supabase
+      if (this.isCloudConfigured) {
+        onAuthStateChange((event, user) => {
+          this.handleAuthStateChange(event, user);
+        });
+      }
+
       this.attachTodoSyncAdapter();
       this.attachQuizSyncAdapter();
       this.notifyListeners();
+
+      // Increment visit count for non-admin users
+      if (this.currentUser && this.currentUser.role !== 'admin') {
+        this.incrementVisitCount().catch(console.error);
+      }
+
       return this;
+    },
+
+    handleAuthStateChange(event, user) {
+      if (event === 'SIGNED_IN' && user) {
+        this.currentUser = {
+          id: user.id,
+          email: user.email,
+          displayName: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+          role: 'user',
+          academicLevel: 'level-2',
+          showNameOnLeaderboard: true,
+          tasksCompleted: 0,
+          totalTasks: 0,
+          completionRate: 0,
+          quizStats: { totalAnswered: 0, totalCorrect: 0, accuracyPercentage: 0 },
+          updatedAt: new Date().toISOString()
+        };
+        // Try to fetch profile from cloud if available
+        this.fetchOrCreateProfile(user).then(() => {
+          this.attachTodoSyncAdapter();
+          this.attachQuizSyncAdapter();
+          this.notifyListeners();
+          // Increment visit count for non-admin users on sign in
+          if (this.currentUser && this.currentUser.role !== 'admin') {
+            this.incrementVisitCount().catch(console.error);
+          }
+        });
+      } else if (event === 'SIGNED_OUT' || event === 'PASSWORD_RECOVERY') {
+        this.currentUser = null;
+        saveLocalSession(null);
+        this.attachTodoSyncAdapter();
+        this.attachQuizSyncAdapter();
+        this.notifyListeners();
+      }
+    },
+
+    async fetchOrCreateProfile(user) {
+      try {
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .single();
+
+        if (profile) {
+          // Map Supabase snake_case to camelCase for local consistency
+          this.currentUser = {
+            id: profile.id,
+            email: profile.email,
+            displayName: profile.full_name || user.email?.split('@')[0] || 'User',
+            role: profile.role || 'user',
+            academicLevel: profile.academic_level || 'level-2',
+            showNameOnLeaderboard: profile.show_name_on_leaderboard !== false,
+            tasksCompleted: profile.tasks_completed || 0,
+            totalTasks: profile.total_tasks || 0,
+            completionRate: profile.completion_rate || 0,
+            quizStats: {
+              totalAnswered: profile.quiz_total_answered || 0,
+              totalCorrect: profile.quiz_total_correct || 0,
+              accuracyPercentage: profile.quiz_accuracy_percentage || 0
+            },
+            updatedAt: profile.updated_at || new Date().toISOString()
+          };
+        } else {
+          // Create new profile with role='user' (admin must pre-provision)
+          const { data: newProfile, error: err } = await supabase
+            .from('profiles')
+            .insert({
+              id: user.id,
+              email: user.email,
+              full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+              role: 'user',
+              academic_level: 'level-2',
+              show_name_on_leaderboard: true,
+              tasks_completed: 0,
+              total_tasks: 0,
+              completion_rate: 0,
+              quiz_total_answered: 0,
+              quiz_total_correct: 0,
+              quiz_accuracy_percentage: 0,
+              created_at: new Date().toISOString()
+            })
+            .select()
+            .single();
+
+          if (newProfile) {
+            this.currentUser = {
+              id: newProfile.id,
+              email: newProfile.email,
+              displayName: newProfile.full_name,
+              role: newProfile.role,
+              academicLevel: newProfile.academic_level,
+              showNameOnLeaderboard: newProfile.show_name_on_leaderboard,
+              tasksCompleted: newProfile.tasks_completed,
+              totalTasks: newProfile.total_tasks,
+              completionRate: newProfile.completion_rate,
+              quizStats: {
+                totalAnswered: newProfile.quiz_total_answered,
+                totalCorrect: newProfile.quiz_total_correct,
+                accuracyPercentage: newProfile.quiz_accuracy_percentage
+              },
+              updatedAt: newProfile.updated_at || new Date().toISOString()
+            };
+          }
+        }
+        saveLocalSession(this.currentUser);
+      } catch (e) {
+        console.error('Error fetching/creating profile:', e);
+      }
     },
 
     onAuthStateChanged(callback) {
@@ -222,7 +322,7 @@
     },
 
     /**
-     * Auth Action: Sign Up
+     * Auth Action: Sign Up (Supabase + Local fallback)
      */
     async signUp({ displayName, email, password, academicLevel = "level-2", showNameOnLeaderboard = true }) {
       const cleanName = (displayName || "").trim();
@@ -232,6 +332,37 @@
       if (!cleanEmail || !cleanEmail.includes("@")) throw new Error("اكتب إيميل مظبوط.");
       if (!password || password.length < 6) throw new Error("الباسورد لازم يكون 6 حروف أو أرقام على الأقل.");
 
+      // Try Supabase first if configured
+      if (this.isCloudConfigured) {
+        try {
+          const { data, error } = await supabase.auth.signUp({ email: cleanEmail, password });
+          if (error) throw error;
+
+          if (data.user) {
+            // Wait for auth state change to set up profile
+            await this.fetchOrCreateProfile(data.user);
+            this.currentUser.displayName = cleanName;
+            this.currentUser.academicLevel = academicLevel || "level-2";
+            this.currentUser.showNameOnLeaderboard = Boolean(showNameOnLeaderboard);
+            await this.updateProfile({ displayName: cleanName, academicLevel, showNameOnLeaderboard: Boolean(showNameOnLeaderboard) });
+            return this.currentUser;
+          }
+        } catch (e) {
+          // If it's an auth error (email/password issues), show the error
+          const errorMsg = e?.message || String(e);
+          if (errorMsg.includes('User already registered') ||
+              errorMsg.includes('Invalid login credentials') ||
+              errorMsg.includes('Email not confirmed') ||
+              errorMsg.includes('User does not exist') ||
+              errorMsg.includes('Password') ||
+              e?.status === 400 || e?.status === 403) {
+            throw e;
+          }
+          console.warn('Supabase sign up failed, falling back to local:', e);
+        }
+      }
+
+      // Local fallback
       const profiles = loadLocalProfiles();
       const existing = profiles.find((p) => p.email === cleanEmail);
       if (existing) {
@@ -243,6 +374,8 @@
         uid,
         displayName: cleanName,
         email: cleanEmail,
+        password: password,
+        role: 'user',
         academicLevel: academicLevel || "level-2",
         showNameOnLeaderboard: Boolean(showNameOnLeaderboard),
         tasksCompleted: 0,
@@ -263,22 +396,68 @@
       this.notifyListeners();
       this.triggerLeaderboardUpdate();
 
+      // Increment visit count for non-admin users on sign up (local mode)
+      if (this.currentUser.role !== 'admin') {
+        this.incrementVisitCount().catch(console.error);
+      }
+
       return this.currentUser;
     },
 
     /**
-     * Auth Action: Sign In
+     * Auth Action: Sign In (Supabase + Local fallback)
      */
     async signIn({ email, password }) {
       const cleanEmail = (email || "").trim().toLowerCase();
       if (!cleanEmail) throw new Error("اكتب الإيميل الأول.");
       if (!password) throw new Error("اكتب الباسورد.");
 
+      // Try Supabase first if configured
+      if (this.isCloudConfigured) {
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+          if (error) throw error;
+
+          if (data.user) {
+            // Wait for auth state change to set up profile
+            await this.fetchOrCreateProfile(data.user);
+            this.attachTodoSyncAdapter();
+            this.attachQuizSyncAdapter();
+            this.notifyListeners();
+            this.triggerLeaderboardUpdate();
+
+            // Increment visit count for non-admin users on sign in (cloud mode)
+            if (this.currentUser && this.currentUser.role !== 'admin') {
+              this.incrementVisitCount().catch(console.error);
+            }
+
+            return this.currentUser;
+          }
+        } catch (e) {
+          // If it's an auth error (email/password issues), show the error
+          const errorMsg = e?.message || String(e);
+          if (errorMsg.includes('Invalid login credentials') ||
+              errorMsg.includes('Email not confirmed') ||
+              errorMsg.includes('User does not exist') ||
+              errorMsg.includes('Password') ||
+              e?.status === 400 || e?.status === 403) {
+            throw e;
+          }
+          console.warn('Supabase sign in failed, falling back to local:', e);
+        }
+      }
+
+      // Local fallback
       const profiles = loadLocalProfiles();
       const found = profiles.find((p) => p.email === cleanEmail);
 
       if (!found) {
         throw new Error("مفيش حساب بالإيميل ده — اعمل حساب جديد في ثانية.");
+      }
+
+      // Verify password for demo students
+      if (found.password && found.password !== password) {
+        throw new Error("كلمة المرور غير صحيحة.");
       }
 
       this.currentUser = { ...found };
@@ -289,28 +468,39 @@
       this.notifyListeners();
       this.triggerLeaderboardUpdate();
 
+      // Increment visit count for non-admin users on sign in (local mode)
+      if (this.currentUser.role !== 'admin') {
+        this.incrementVisitCount().catch(console.error);
+      }
+
       return this.currentUser;
     },
 
     /**
-     * Auth Action: Google Sign-In (or Demo Google Auth fallback)
+     * Auth Action: Google Sign-In (Supabase OAuth + Local fallback)
      */
     async signInWithGoogle() {
-      if (this.providerType === "firebase" && global.firebase?.auth) {
-        const provider = new global.firebase.auth.GoogleAuthProvider();
-        const res = await global.firebase.auth().signInWithPopup(provider);
-        const user = res.user;
-        return this.signUpOrLoginFromGoogle({
-          uid: user.uid,
-          displayName: user.displayName || "طالب علوم الحاسب",
-          email: user.email || "google_user@tanta.edu.eg"
-        });
+      if (this.isCloudConfigured) {
+        try {
+          const { data, error } = await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+              redirectTo: window.location.origin + '/auth-callback.html'
+            }
+          });
+          if (error) throw error;
+          // OAuth redirect handles the rest via auth state change
+          return;
+        } catch (e) {
+          console.warn('Supabase Google OAuth failed, falling back to local:', e);
+        }
       }
 
+      // Local fallback - demo Google auth
       return this.signUpOrLoginFromGoogle({
         uid: "student_g_" + Date.now().toString(36),
-        displayName: demoName,
-        email: demoEmail
+        displayName: "طالب علوم الحاسب",
+        email: "google_user@tanta.edu.eg"
       });
     },
 
@@ -348,9 +538,17 @@
     },
 
     /**
-     * Auth Action: Sign Out
+     * Auth Action: Sign Out (Supabase + Local fallback)
      */
     async signOut() {
+      if (this.isCloudConfigured) {
+        try {
+          await supabase.auth.signOut();
+        } catch (e) {
+          console.warn('Supabase sign out failed:', e);
+        }
+      }
+
       this.currentUser = null;
       saveLocalSession(null);
 
@@ -366,13 +564,69 @@
     },
 
     /**
+     * Auth Action: Password Reset (Supabase + Local fallback)
+     */
+    async resetPassword(email) {
+      const cleanEmail = (email || "").trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes("@")) throw new Error("اكتب إيميل مظبوط.");
+
+      if (this.isCloudConfigured) {
+        try {
+          const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+            redirectTo: window.location.origin + '/reset-password.html'
+          });
+          if (error) throw error;
+          return { success: true, message: "تم إرسال رابط إعادة تعيين الباسورد لإيميلك." };
+        } catch (e) {
+          console.warn('Supabase password reset failed, falling back to local:', e);
+        }
+      }
+
+      // Local fallback - just check if email exists
+      const profiles = loadLocalProfiles();
+      const found = profiles.find((p) => p.email === cleanEmail);
+      if (!found) {
+        throw new Error("مفيش حساب بالإيميل ده.");
+      }
+      return { success: true, message: "في الوضع المحلي: تواصل مع الأدمن لإعادة تعيين الباسورد." };
+    },
+
+    /**
      * Profile Update: Update Name, Academic Level, or Privacy Toggle Switch
+     * (Supabase + Local fallback)
      */
     async updateProfile(updates = {}) {
       if (!this.currentUser) throw new Error("سجّل دخول الأول عشان تعدل بياناتك.");
 
+      // Try Supabase first if configured
+      if (this.isCloudConfigured) {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const supabaseUpdates = {};
+            if (typeof updates.displayName === "string" && updates.displayName.trim()) {
+              supabaseUpdates.full_name = updates.displayName.trim();
+            }
+            if (typeof updates.academicLevel === "string" && updates.academicLevel) {
+              supabaseUpdates.academic_level = updates.academicLevel;
+            }
+            if (typeof updates.showNameOnLeaderboard === "boolean") {
+              supabaseUpdates.show_name_on_leaderboard = updates.showNameOnLeaderboard;
+            }
+            if (Object.keys(supabaseUpdates).length > 0) {
+              supabaseUpdates.updated_at = new Date().toISOString();
+              await supabase.from('profiles').update(supabaseUpdates).eq('id', user.id);
+            }
+          }
+        } catch (e) {
+          console.warn('Supabase profile update failed, falling back to local:', e);
+        }
+      }
+
+      // Local fallback / always update localStorage
       const profiles = loadLocalProfiles();
-      const index = profiles.findIndex((p) => p.uid === this.currentUser.uid);
+      const userId = this.currentUser.id || this.currentUser.uid;
+      const index = profiles.findIndex((p) => p.uid === userId || p.id === userId);
 
       if (index === -1) {
         profiles.push(this.currentUser);
@@ -407,7 +661,7 @@
     },
 
     /**
-     * Update Student Metrics (Tasks & Quizzes)
+     * Update Student Metrics (Tasks & Quizzes) - Supabase + Local fallback
      */
     syncStudentMetricsFromTodo(todoStats) {
       if (!this.currentUser) return;
@@ -416,8 +670,19 @@
       const completed = todoStats.completed || 0;
       const rate = computeCompletionRate(completed, total);
 
+      // Try Supabase first if configured
+      if (this.isCloudConfigured) {
+        this._syncMetricsToSupabase({
+          tasks_completed: completed,
+          total_tasks: total,
+          completion_rate: rate
+        }).catch(console.warn);
+      }
+
+      // Local fallback / always update localStorage
       const profiles = loadLocalProfiles();
-      const target = profiles.find((p) => p.uid === this.currentUser.uid);
+      const userId = this.currentUser.id || this.currentUser.uid;
+      const target = profiles.find((p) => p.uid === userId || p.id === userId);
 
       if (target) {
         target.totalTasks = total;
@@ -429,6 +694,21 @@
         this.currentUser = { ...target };
         saveLocalSession(this.currentUser);
         this.triggerLeaderboardUpdate();
+      }
+    },
+
+    async _syncMetricsToSupabase(metrics) {
+      if (!this.isCloudConfigured || !this.currentUser) return;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const updates = {
+          ...metrics,
+          updated_at: new Date().toISOString()
+        };
+        await supabase.from('profiles').update(updates).eq('id', user.id);
+      } catch (e) {
+        console.warn('Failed to sync metrics to Supabase:', e);
       }
     },
 
@@ -447,8 +727,19 @@
 
       const accuracy = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
 
+      // Try Supabase first if configured
+      if (this.isCloudConfigured) {
+        this._syncMetricsToSupabase({
+          quiz_total_answered: totalAnswered,
+          quiz_total_correct: totalCorrect,
+          quiz_accuracy_percentage: accuracy
+        }).catch(console.warn);
+      }
+
+      // Local fallback / always update localStorage
       const profiles = loadLocalProfiles();
-      const target = profiles.find((p) => p.uid === this.currentUser.uid);
+      const userId = this.currentUser.id || this.currentUser.uid;
+      const target = profiles.find((p) => p.uid === userId || p.id === userId);
 
       if (target) {
         target.quizStats = {
@@ -476,45 +767,92 @@
         return;
       }
 
-      const userId = this.currentUser.uid;
-      const storageKey = CLOUD_TASKS_PREFIX + userId;
+      const userId = this.currentUser.id || this.currentUser.uid;
 
-      const adapter = {
-        pull: async () => {
-          let tasks = null;
-          try {
-            const raw = localStorage.getItem(storageKey);
-            if (raw) tasks = JSON.parse(raw);
-          } catch (e) {
-            // ignore
+      // Use Supabase client if available, otherwise fall back to localStorage
+      if (this.isCloudConfigured) {
+        const adapter = {
+          pull: async () => {
+            try {
+              const tasks = await fetchUserTodos();
+              if (tasks && tasks.length > 0) {
+                // Sync metrics from cloud data
+                const total = tasks.length;
+                const completed = tasks.filter((t) => t.completed).length;
+                StudentAuth.syncStudentMetricsFromTodo({ total, completed });
+                return tasks;
+              }
+            } catch (e) {
+              console.warn('Failed to fetch todos from cloud:', e);
+            }
+            // Fall back to localStorage
+            const storageKey = CLOUD_TASKS_PREFIX + userId;
+            try {
+              const raw = localStorage.getItem(storageKey);
+              return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+              return [];
+            }
+          },
+          push: async (tasks) => {
+            try {
+              await saveTodosToCloud(tasks);
+              const total = tasks.length;
+              const completed = tasks.filter((t) => t.completed).length;
+              StudentAuth.syncStudentMetricsFromTodo({ total, completed });
+            } catch (e) {
+              console.warn('Failed to save todos to cloud:', e);
+              // Fall back to localStorage
+              const storageKey = CLOUD_TASKS_PREFIX + userId;
+              try {
+                localStorage.setItem(storageKey, JSON.stringify(tasks));
+              } catch (e) {
+                // ignore
+              }
+            }
           }
-          if (!Array.isArray(tasks)) {
-            // On first sync, push local guest tasks into user profile
-            tasks = global.StudyTodo.tasks || [];
+        };
+        global.StudyTodo.setSyncAdapter(adapter);
+      } else {
+        // Local fallback mode
+        const storageKey = CLOUD_TASKS_PREFIX + userId;
+
+        const adapter = {
+          pull: async () => {
+            let tasks = null;
+            try {
+              const raw = localStorage.getItem(storageKey);
+              if (raw) tasks = JSON.parse(raw);
+            } catch (e) {
+              // ignore
+            }
+            if (!Array.isArray(tasks)) {
+              tasks = global.StudyTodo.tasks || [];
+              try {
+                localStorage.setItem(storageKey, JSON.stringify(tasks));
+              } catch (e) {
+                // ignore
+              }
+            }
+            const total = tasks.length;
+            const completed = tasks.filter((t) => t.completed).length;
+            StudentAuth.syncStudentMetricsFromTodo({ total, completed });
+            return tasks;
+          },
+          push: async (tasks) => {
             try {
               localStorage.setItem(storageKey, JSON.stringify(tasks));
             } catch (e) {
               // ignore
             }
+            const total = tasks.length;
+            const completed = tasks.filter((t) => t.completed).length;
+            StudentAuth.syncStudentMetricsFromTodo({ total, completed });
           }
-          const total = tasks.length;
-          const completed = tasks.filter((t) => t.completed).length;
-          StudentAuth.syncStudentMetricsFromTodo({ total, completed });
-          return tasks;
-        },
-        push: async (tasks) => {
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(tasks));
-          } catch (e) {
-            // ignore
-          }
-          const total = tasks.length;
-          const completed = tasks.filter((t) => t.completed).length;
-          StudentAuth.syncStudentMetricsFromTodo({ total, completed });
-        }
-      };
+        };
 
-      global.StudyTodo.setSyncAdapter(adapter);
+        global.StudyTodo.setSyncAdapter(adapter);
+      }
     },
 
     /**
@@ -528,30 +866,119 @@
         return;
       }
 
-      const userId = this.currentUser.uid;
-      const storageKey = CLOUD_SCORES_PREFIX + userId;
+      const userId = this.currentUser.id || this.currentUser.uid;
 
-      const adapter = {
-        pull: async () => {
-          try {
-            const raw = localStorage.getItem(storageKey);
-            if (raw) return JSON.parse(raw);
-          } catch (e) {
-            // ignore
+      // Use Supabase client if available, otherwise fall back to localStorage
+      if (this.isCloudConfigured) {
+        const adapter = {
+          pull: async () => {
+            try {
+              // Get current user ID from Supabase auth
+              const { data: { user } } = await supabase.auth.getUser();
+              if (!user) {
+                const storageKey = CLOUD_SCORES_PREFIX + userId;
+                try {
+                  const raw = localStorage.getItem(storageKey);
+                  return raw ? JSON.parse(raw) : {};
+                } catch (e) {
+                  return {};
+                }
+              }
+              // Try to fetch from quiz_attempts table if available
+              const { data: attempts, error } = await supabase
+                .from('quiz_attempts')
+                .select('quiz_id, score, attempted_at')
+                .eq('user_id', user.id);
+              if (attempts && attempts.length > 0) {
+                const scores = {};
+                for (const row of attempts) {
+                  const quizId = row.quiz_id;
+                  if (!scores[quizId]) scores[quizId] = { totalQuestions: 0, bestScore: 0, attempts: [] };
+                  scores[quizId].totalQuestions += 10; // default question count
+                  scores[quizId].bestScore = Math.max(scores[quizId].bestScore, row.score);
+                  scores[quizId].attempts.push({ score: row.score, date: row.attempted_at });
+                }
+                StudentAuth.syncStudentMetricsFromQuiz(scores);
+                return scores;
+              }
+            } catch (e) {
+              console.warn('Failed to fetch quiz scores from cloud:', e);
+            }
+            // Fall back to localStorage
+            const storageKey = CLOUD_SCORES_PREFIX + userId;
+            try {
+              const raw = localStorage.getItem(storageKey);
+              return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+              return {};
+            }
+          },
+          push: async (scores) => {
+            try {
+              // Get current user ID from Supabase auth
+              const { data: { user } } = await supabase.auth.getUser();
+              if (!user) {
+                const storageKey = CLOUD_SCORES_PREFIX + userId;
+                try {
+                  localStorage.setItem(storageKey, JSON.stringify(scores));
+                } catch (e) {
+                  // ignore
+                }
+                return;
+              }
+              // Store quiz attempts
+              const attempts = [];
+              for (const [quizId, data] of Object.entries(scores)) {
+                const bestScore = data.bestScore || 0;
+                attempts.push({
+                  user_id: user.id,
+                  quiz_id: quizId,
+                  score: bestScore,
+                  attempted_at: new Date().toISOString()
+                });
+              }
+              if (attempts.length > 0) {
+                await supabase.from('quiz_attempts').upsert(attempts, { onConflict: 'id' });
+              }
+              StudentAuth.syncStudentMetricsFromQuiz(scores);
+            } catch (e) {
+              console.warn('Failed to save quiz scores to cloud:', e);
+              const storageKey = CLOUD_SCORES_PREFIX + userId;
+              try {
+                localStorage.setItem(storageKey, JSON.stringify(scores));
+              } catch (e) {
+                // ignore
+              }
+            }
           }
-          return {};
-        },
-        push: async (scores) => {
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(scores));
-          } catch (e) {
-            // ignore
-          }
-          StudentAuth.syncStudentMetricsFromQuiz(scores);
-        }
-      };
+        };
+        global.QuizEngine.setSyncAdapter(adapter);
+      } else {
+        // Local fallback mode
+        const storageKey = CLOUD_SCORES_PREFIX + userId;
 
-      global.QuizEngine.setSyncAdapter(adapter);
+        const adapter = {
+          pull: async () => {
+            try {
+              const raw = localStorage.getItem(storageKey);
+              if (raw) return JSON.parse(raw);
+            } catch (e) {
+              // ignore
+            }
+            return {};
+          },
+          push: async (scores) => {
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(scores));
+            } catch (e) {
+              // ignore
+            }
+            StudentAuth.syncStudentMetricsFromQuiz(scores);
+          }
+        };
+
+        global.QuizEngine.setSyncAdapter(adapter);
+      }
     },
 
     /**
@@ -562,7 +989,9 @@
 
       // Ensure current logged-in user exists in profiles list with latest metrics
       if (this.currentUser) {
-        const idx = profiles.findIndex((p) => p.uid === this.currentUser.uid);
+        // Handle both Supabase (id) and local (uid) user IDs
+        const userId = this.currentUser.id || this.currentUser.uid;
+        const idx = profiles.findIndex((p) => p.uid === userId || p.id === userId);
         if (idx !== -1) {
           profiles[idx] = { ...this.currentUser };
         } else {
@@ -605,9 +1034,30 @@
       if (typeof global.renderLeaderboardView === "function") {
         global.renderLeaderboardView();
       }
+    },
+
+    /**
+     * Increment site visit count (non-admin only)
+     */
+    async incrementVisitCount() {
+      if (this.isCloudConfigured) {
+        try {
+          const err = await incrementVisitCountFn();
+          if (err) console.warn('Failed to increment visit count:', err);
+        } catch (e) {
+          console.warn('Failed to increment visit count:', e);
+        }
+      } else if (this.currentUser) {
+        // Local mode - could store visit count in localStorage if needed
+        // For now, just log that we're detecting a local non-admin user visit
+        console.debug('Local mode: non-admin user visit detected, visit count tracking not implemented for localStorage mode');
+      }
     }
   };
 
   global.StudentAuth = StudentAuth;
+
+  global.abdoAuth = global.abdoAuth || StudentAuth;
+  global.dispatchEvent(new CustomEvent("abdohany:auth-ready", { detail: StudentAuth }));
 
 })(window);

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>جاري تسجيل الدخول...</title>
+</head>
+<body style="background:#0f172a;color:#fff;font-family:sans-serif;text-align:center;padding-top:20vh;">
+  <p>جاري إتمام تسجيل الدخول...</p>
+  <script type="module">
+    import { supabase } from './js/supabase.js';
+    const returnTo = sessionStorage.getItem('abdohany_auth_return') || './index.html';
+    sessionStorage.removeItem('abdohany_auth_return');
+    if (supabase?.auth?.getSession) {
+      await supabase.auth.getSession();
+    }
+    window.location.replace(returnTo);
+  </script>
+</body>
+</html>

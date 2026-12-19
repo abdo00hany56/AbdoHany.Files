@@ -20,8 +20,42 @@
   const CUSTOM_DATA_STORAGE_KEY = "abdohany_files_custom_data_v1";
   const BOOKMARKS_STORAGE_KEY = "abdohany_files_bookmarks_v1";
 
+  // Video storage key for lecture videos (abdo_videos_v1)
+  const VIDEOS_STORAGE_KEY = "abdo_videos_v1";
+
+  const TOTAL_VISITS_KEY = "abdohany_files_total_visits_v1";
+
   const ALLOWED_LEVEL_IDS = ["level-1", "level-2", "level-3", "level-4"];
   const ALLOWED_TERM_IDS = ["term-1", "term-2"];
+
+  // Role-based access control with server-side profile check + localStorage fallback
+  function getUserRole() {
+    // Try server-side profile first (via StudentAuth)
+    const user = window.StudentAuth?.currentUser;
+    if (user && user.role) {
+      return user.role;
+    }
+    // Fallback to localStorage
+    try {
+      const stored = localStorage.getItem("abdohany_files_user_role");
+      if (stored) return stored;
+    } catch (e) {
+      // ignore
+    }
+    return "student"; // default
+  }
+
+  function setUserRole(role) {
+    try {
+      localStorage.setItem("abdohany_files_user_role", role);
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function isAdmin() {
+    return getUserRole() === "admin";
+  }
 
   const ORIGINAL_DATA = JSON.parse(JSON.stringify(window.ACADEMIC_DATA || {}));
 
@@ -100,6 +134,18 @@
     }, 3000);
   }
 
+  function toggleNotificationsDropdown() {
+    const dropdown = document.getElementById("notifications-dropdown");
+    if (dropdown) {
+      dropdown.classList.toggle("open");
+      if (dropdown.classList.contains("open")) {
+        dropdown.removeAttribute("hidden");
+      } else {
+        dropdown.setAttribute("hidden", "");
+      }
+    }
+}
+
   function getStudentLevels() {
     const all = appData.levels || [];
     const filtered = all.filter((l) => ALLOWED_LEVEL_IDS.includes(l.id));
@@ -172,6 +218,144 @@
   }
 
   // ==========================================================================
+  // Lecture Videos Management (abdo_videos_v1)
+  // ==========================================================================
+  function loadVideos() {
+    try {
+      const raw = localStorage.getItem(VIDEOS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveVideos(videos) {
+    try {
+      localStorage.setItem(VIDEOS_STORAGE_KEY, JSON.stringify(videos));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function addVideo(id, course, title, description, url, duration, order) {
+    const videos = loadVideos();
+    const video = {
+      id: id ?? `vid_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      course: course || "",
+      title: title || "",
+      description: description || "",
+      url: url || "",
+      duration: duration || 0,
+      order: order ?? videos.length
+    };
+    videos.push(video);
+    saveVideos(videos);
+    return video;
+  }
+
+  function updateVideo(id, updates) {
+    const videos = loadVideos();
+    const idx = videos.findIndex(v => v.id === id);
+    if (idx === -1) return null;
+    const updated = { ...videos[idx], ...updates, id: videos[idx].id };
+    videos[idx] = updated;
+    saveVideos(videos);
+    return updated;
+  }
+
+  function deleteVideo(id) {
+    const videos = loadVideos();
+    const idx = videos.findIndex(v => v.id === id);
+    if (idx === -1) return false;
+    videos.splice(idx, 1);
+    saveVideos(videos);
+    return true;
+  }
+
+  function reorderVideos(videoOrder) {
+    const videos = loadVideos();
+    const reordered = videoOrder.map((id, index) => {
+      const v = videos.find(vid => vid.id === id);
+      return v ? { ...v, order: index } : null;
+    }).filter(Boolean);
+    saveVideos(reordered);
+    return reordered;
+  }
+
+  function parseEmbedUrl(url) {
+    if (!url) return "";
+    try {
+      const ytMatch = url.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
+
+      const gdMatch = url.match(/(?:https?:\/\/)?(?:drive\.google\.com\/file\/d\/|drive\.google\.com\/open\?id=|docs\.google\.com\/spreadsheets\/d\/)([a-zA-Z0-9_-]{25,})(?:\/|$)/);
+      if (gdMatch) return `https://drive.google.com/file/d/${gdMatch[1]}/preview`;
+
+      return url;
+    } catch (e) {
+      return url;
+    }
+  }
+
+  function renderVideosSection(container, filterCourse = "all") {
+    const videos = loadVideos();
+    if (!container) return;
+    const filteredVideos = filterCourse === "all"
+      ? videos
+      : videos.filter(v => v.course === filterCourse);
+
+    container.innerHTML = filteredVideos.length === 0
+      ? "<p class='text-muted'>لا توجد فيديوهات محدثة حالياً.</p>"
+      : filteredVideos.map(v => `
+        <div class="video-item" data-video-id="${v.id}" style="margin-bottom: 1rem; padding: 1rem; border: 1px solid #ddd; border-radius: 8px;">
+          <h4 class="video-title" style="margin: 0 0 0.5rem 0;">${escapeHtml(v.title)}</h4>
+          <p class="video-course text-muted" style="font-size: 0.85rem; margin: 0 0 0.5rem 0;">${escapeHtml(v.course)}</p>
+          <div class="video-embed" style="margin-bottom: 0.5rem;">
+            <iframe width="100%" height="200" src="${escapeHtml(parseEmbedUrl(v.url))}" frameborder="0" allowfullscreen></iframe>
+          </div>
+          ${v.description ? `<p class="video-desc" style="font-size: 0.9rem; margin: 0 0 0.5rem 0;">${escapeHtml(v.description)}</p>` : ""}
+          <span class="video-duration text-muted" style="font-size: 0.8rem;">المدة: ${v.duration || 0} دقيقة</span>
+        </div>
+      `).join("");
+    return filteredVideos;
+  }
+
+  function populateVideosCourseFilter() {
+    const videos = loadVideos();
+    const filterEl = document.getElementById("videos-course-filter");
+    if (!filterEl) return;
+
+    const courses = [...new Set(videos.map(v => v.course).filter(Boolean))];
+    filterEl.innerHTML = '<option value="all">كل المواد</option>' +
+      courses.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  }
+
+  // ==========================================================================
+  // Window Exposure for Video Helpers
+  // ==========================================================================
+  window.abdoVideos = {
+    load: loadVideos,
+    save: saveVideos,
+    add: addVideo,
+    update: updateVideo,
+    delete: deleteVideo,
+    reorder: reorderVideos,
+    parseEmbedUrl: parseEmbedUrl,
+    render: renderVideosSection,
+    populateCourseFilter: populateVideosCourseFilter
+  };
+
+// Expose role utilities for admin.html
+window.abdoAuth = {
+  getUserRole: getUserRole,
+  setUserRole: setUserRole,
+  isAdmin: isAdmin,
+  getTotalVisits: () => parseInt(localStorage.getItem(TOTAL_VISITS_KEY) || "0", 10)
+};
+
+  // ==========================================================================
   // Bookmarks Management (🔖 المحفوظات)
   // ==========================================================================
   function saveBookmarks() {
@@ -212,6 +396,11 @@
       savedAt: new Date().toISOString()
     });
     saveBookmarks();
+
+    if (window.SoundFX) {
+      window.SoundFX.playBookmark();
+    }
+
     showToast("اتحفظ في المحفوظات 🔖", "success");
     return true;
   }
@@ -225,17 +414,21 @@
   // Theme Management
   // ==========================================================================
   function initTheme() {
+    const applyTheme = (theme) => {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    };
+
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
     const initial = saved === "dark" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", initial);
+    applyTheme(initial);
 
     const toggleBtn = document.getElementById("theme-toggle-btn");
     if (toggleBtn) {
       toggleBtn.addEventListener("click", () => {
         const current = document.documentElement.getAttribute("data-theme");
         const next = current === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        localStorage.setItem(THEME_STORAGE_KEY, next);
+        applyTheme(next);
       });
     }
   }
@@ -250,7 +443,7 @@
       btn.classList.toggle("is-active", btn.getAttribute("data-view-tab") === viewName);
     });
 
-    const views = ["home", "levels", "todo", "leaderboard", "more"];
+    const views = ["home", "levels", "todo", "leaderboard", "more", "videos"];
     views.forEach((v) => {
       const el = document.getElementById(`${v}-view`);
       if (el) el.hidden = v !== viewName;
@@ -264,6 +457,12 @@
       renderLeaderboardView();
     } else if (viewName === "more") {
       renderMoreView();
+    } else if (viewName === "videos") {
+      populateVideosCourseFilter();
+      const container = document.getElementById("videos-list");
+      const filterEl = document.getElementById("videos-course-filter");
+      const currentFilter = filterEl ? filterEl.value : "all";
+      renderVideosSection(container, currentFilter);
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1341,6 +1540,10 @@
           <a href="${escapeHtml(appData.meta?.whatsappGroupUrl || "https://chat.whatsapp.com/")}" target="_blank" rel="noopener noreferrer" class="btn btn-teal">
             انضم لجروب تحديثات الواتساب
           </a>
+          <button type="button" class="btn btn-outline" id="replay-tutorial-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>إعادة الجولة التعريفية</span>
+          </button>
         </div>
       </div>
     `;
@@ -1878,12 +2081,619 @@
   window.renderLeaderboardView = renderLeaderboardView;
 
   // ==========================================================================
+  // Site Tutorial — First-Visit Overlay
+  // ==========================================================================
+  const siteTutorial = (function () {
+    const STORAGE_KEY = 'abdohany_tutorial_seen_v1';
+    const TOTAL_STEPS = 6;
+
+    let currentStep = 1;
+    let overlay = null;
+    let bodyEl = null;
+    let stepIndicator = null;
+    let progressFill = null;
+    let prevBtn = null;
+    let nextBtn = null;
+    let skipBtn = null;
+    let doneBtn = null;
+
+    const steps = [
+      {
+        icon: '🏠',
+        title: 'مرحباً بك في AbdoHany.Files',
+        desc: 'منصتك الدراسية الشاملة لعلوم الحاسب — جامعة طنطا. ستجد هنا مذكرات، ملخصات، بنوك أسئلة، ومواد عملية لكل الفرق والمواد.',
+        highlight: { label: 'الرئيسية', code: 'التبويب "الرئيسية" هو نقطة البداية' }
+      },
+      {
+        icon: '📚',
+        title: 'استعرض المواد والملفات',
+        desc: 'انتقل لتبويب "الملفات" لتصفح جميع المواد مرتبة حسب الفرقة والترم. استخدم الفلاتر والبحث للوصول السريع.',
+        highlight: { label: 'الملفات', code: 'فلترة حسب الفرقة، الترم، والقسم' }
+      },
+      {
+        icon: '✅',
+        title: 'أنشئ خطتك الدراسية',
+        desc: 'أضف الملفات لمهامك من أي صفحة، تابع تقدمك، وتنافس في لوحة المتصدرين. درجتك تحسب بنسبة الإنجاز.',
+        highlight: { label: 'مهامي', code: 'زر "+ أضف لمهامي" على كل ملف' }
+      },
+      {
+        icon: '🧠',
+        title: 'اختبر معلوماتك بالكويزات',
+        desc: 'بنك أسئلة تفاعلي لكل مادة. تدرب، راجع إجاباتك، وحسّن درجاتك. الكويزات محدثة باستمرار.',
+        highlight: { label: 'الكويزات', code: 'اختر المادة وابدأ الاختبار' }
+      },
+      {
+        icon: '🎬',
+        title: 'فيديوهات وشرحات مسجلة',
+        desc: 'مكتبة فيديوهات منظمة حسب المادة. شغّل، سرّع، وأضف للفيديوهات المفضلة لديك.',
+        highlight: { label: 'الفيديوهات', code: 'فلترة حسب الكورس' }
+      },
+      {
+        icon: '⚡',
+        title: 'بحث فوري ومساعدة ذكية',
+        desc: 'اضغط <kbd>Ctrl+K</kbd> في أي وقت لفتح أداة البحث. ابحث في الأسئلة الشائعة، المواد، والملفات. إن كان متاحاً، اسأل الذكاء الاصطناعي عن أي مادة.',
+        highlight: { label: 'مساعدة (Ctrl+K)', code: 'زر العدسة في الزاوية السفلى' }
+      }
+    ];
+
+    function renderStep(stepIndex) {
+      if (!bodyEl) return;
+      const step = steps[stepIndex - 1];
+      if (!step) return;
+
+      bodyEl.innerHTML = `
+        <div class="tutorial-step is-active" role="step" aria-label="خطوة ${stepIndex} من ${TOTAL_STEPS}">
+          <div class="tutorial-step-icon" aria-hidden="true">${escapeHtml(step.icon)}</div>
+          <h3 class="tutorial-step-title">${escapeHtml(step.title)}</h3>
+          <p class="tutorial-step-desc">${escapeHtml(step.desc)}</p>
+          <div class="tutorial-step-highlight">
+            <span class="mono-tag">${escapeHtml(step.highlight.label)}</span>
+            <code>${escapeHtml(step.highlight.code)}</code>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateUI() {
+      if (!overlay || !stepIndicator || !progressFill || !prevBtn || !nextBtn || !skipBtn || !doneBtn) return;
+
+      stepIndicator.textContent = `${currentStep} / ${TOTAL_STEPS}`;
+      progressFill.style.width = `${(currentStep / TOTAL_STEPS) * 100}%`;
+      progressFill.parentElement.setAttribute('aria-valuenow', currentStep);
+
+      prevBtn.disabled = currentStep === 1;
+      nextBtn.hidden = currentStep === TOTAL_STEPS;
+      doneBtn.hidden = currentStep !== TOTAL_STEPS;
+      skipBtn.hidden = currentStep === TOTAL_STEPS;
+
+      renderStep(currentStep);
+    }
+
+    function next() {
+      if (currentStep < TOTAL_STEPS) {
+        currentStep++;
+        updateUI();
+      }
+    }
+
+    function prev() {
+      if (currentStep > 1) {
+        currentStep--;
+        updateUI();
+      }
+    }
+
+    function skip() {
+      close();
+    }
+
+    function done() {
+      close();
+    }
+
+    function close() {
+      if (overlay) {
+        overlay.hidden = true;
+        document.body.style.overflow = '';
+      }
+      localStorage.setItem(STORAGE_KEY, 'true');
+
+      // Show replay button when tutorial is completed
+      const replayBtns = document.querySelectorAll('#replay-tutorial-btn');
+      replayBtns.forEach(b => b.style.display = 'inline-block');
+    }
+
+    function show() {
+      if (!overlay) {
+        overlay = document.getElementById('tutorial-overlay');
+        bodyEl = document.getElementById('tutorial-body');
+        stepIndicator = document.getElementById('tutorial-step-indicator');
+        progressFill = document.getElementById('tutorial-progress-fill');
+        prevBtn = document.getElementById('tutorial-prev-btn');
+        nextBtn = document.getElementById('tutorial-next-btn');
+        skipBtn = document.getElementById('tutorial-skip-btn');
+        doneBtn = document.getElementById('tutorial-done-btn');
+      }
+
+      if (!overlay) return;
+
+      currentStep = 1;
+      overlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+      updateUI();
+    }
+
+    function init() {
+      // Cache elements
+      overlay = document.getElementById('tutorial-overlay');
+      bodyEl = document.getElementById('tutorial-body');
+      stepIndicator = document.getElementById('tutorial-step-indicator');
+      progressFill = document.getElementById('tutorial-progress-fill');
+      prevBtn = document.getElementById('tutorial-prev-btn');
+      nextBtn = document.getElementById('tutorial-next-btn');
+      skipBtn = document.getElementById('tutorial-skip-btn');
+      doneBtn = document.getElementById('tutorial-done-btn');
+
+      if (!overlay) return;
+
+      // Bind tutorial navigation events
+      nextBtn?.addEventListener('click', next);
+      prevBtn?.addEventListener('click', prev);
+      skipBtn?.addEventListener('click', skip);
+      doneBtn?.addEventListener('click', done);
+
+      // Bind replay button for all users
+      // Handle replay button: there may be multiple elements with this ID;
+      // we'll manage visibility for all of them below
+      const replayBtn = document.getElementById('replay-tutorial-btn');
+      if (replayBtn) {
+        replayBtn.style.display = 'none';
+        replayBtn.addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          siteTutorial.show();
+        });
+      }
+
+      // Check if already seen — if yes, ensure replay button is visible
+      // and skip showing the tutorial overlay
+      if (localStorage.getItem(STORAGE_KEY)) {
+        // Make replay button visible for returning users
+        const btns = document.querySelectorAll('#replay-tutorial-btn');
+        btns.forEach(b => b.style.display = 'inline-block');
+        return;
+      }
+
+      // First-time user: show tutorial after a brief delay
+      setTimeout(siteTutorial.show, 500);
+    }
+
+    // Expose replay for external use
+    return { init, show, next, prev, skip, done, replay: show };
+  })();
+
+  // ==========================================================================
+  // Compact Helper Widget — Search + AI Fallback
+  // ==========================================================================
+  const helperWidget = (function () {
+    let panel = null;
+    let trigger = null;
+    let searchInput = null;
+    let resultsEl = null;
+    let tabs = null;
+    let closeBtn = null;
+    let aiBtn = null;
+    let footer = null;
+    let currentTab = 'all';
+    let highlightedIndex = -1;
+    let searchResults = [];
+    let isOpen = false;
+
+    const MAX_RESULTS = 8;
+    const DEBOUNCE_MS = 120;
+    let debounceTimer = null;
+
+    function getSearchableData() {
+      const data = window.ACADEMIC_DATA;
+      if (!data) return { subjects: [], faqItems: [] };
+      return {
+        subjects: data.subjects || [],
+        faqItems: data.faqItems || []
+      };
+    }
+
+    function searchSubjects(query) {
+      const { subjects } = getSearchableData();
+      const q = query.toLowerCase().trim();
+      if (!q) return [];
+
+      const results = [];
+      for (const subj of subjects) {
+        // Match subject name, code, description, instructor
+        const haystack = [
+          subj.name,
+          subj.code,
+          subj.description,
+          subj.instructor,
+          subj.accent
+        ].filter(Boolean).join(' ').toLowerCase();
+
+        if (haystack.includes(q)) {
+          results.push({
+            type: 'subject',
+            id: subj.id,
+            title: subj.name,
+            subtitle: `${subj.code} · ${subj.instructor}`,
+            description: subj.description,
+            levelId: subj.levelId,
+            termId: subj.termId,
+            accent: subj.accent,
+            sections: subj.sections || []
+          });
+        }
+
+        // Also search inside sections/items
+        for (const section of (subj.sections || [])) {
+          for (const item of (section.items || [])) {
+            const itemHaystack = [
+              item.title,
+              item.description,
+              ...(item.tags || [])
+            ].filter(Boolean).join(' ').toLowerCase();
+
+            if (itemHaystack.includes(q)) {
+              results.push({
+                type: 'file',
+                id: item.id,
+                title: item.title,
+                subtitle: `${subj.name} › ${section.title}`,
+                description: item.description,
+                itemType: item.itemType,
+                pages: item.pages,
+                fileSize: item.fileSize,
+                downloadUrl: item.downloadUrl,
+                previewUrl: item.previewUrl,
+                tags: item.tags,
+                badge: item.badge,
+                subjectAccent: subj.accent
+              });
+            }
+          }
+        }
+      }
+      return results;
+    }
+
+    function searchFaq(query) {
+      const { faqItems } = getSearchableData();
+      const q = query.toLowerCase().trim();
+      if (!q) return [];
+
+      return faqItems
+        .filter(item => {
+          const haystack = `${item.q} ${item.a}`.toLowerCase();
+          return haystack.includes(q);
+        })
+        .map(item => ({
+          type: 'faq',
+          id: item.id,
+          title: item.q,
+          subtitle: 'سؤال شائع',
+          description: item.a
+        }));
+    }
+
+    function searchAll(query) {
+      const q = query.toLowerCase().trim();
+      if (!q) return [];
+
+      const subjects = searchSubjects(q);
+      const faqs = searchFaq(q);
+
+      // Combine and deduplicate by id
+      const combined = [...faqs, ...subjects];
+      const seen = new Set();
+      return combined.filter(item => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      }).slice(0, MAX_RESULTS);
+    }
+
+    function performSearch(query) {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        let results = [];
+        switch (currentTab) {
+          case 'faq':
+            results = searchFaq(query);
+            break;
+          case 'files':
+            results = searchSubjects(query);
+            break;
+          case 'all':
+          default:
+            results = searchAll(query);
+            break;
+        }
+        searchResults = results;
+        highlightedIndex = -1;
+        renderResults();
+      }, DEBOUNCE_MS);
+    }
+
+    function renderResultItem(item, index) {
+      const isHighlighted = index === highlightedIndex;
+      const accent = item.accent || item.subjectAccent || 'var(--primary)';
+      const typeIcons = {
+        faq: '❓',
+        subject: '📚',
+        file: '📄'
+      };
+
+      let metaHtml = '';
+      if (item.type === 'file') {
+        const parts = [];
+        if (item.itemType) parts.push(`<span class="mono-tag" style="background:${accent}22;color:${accent};">${escapeHtml(item.itemType)}</span>`);
+        if (item.pages) parts.push(`<span class="mono-tag">${escapeHtml(item.pages)} صفحة</span>`);
+        if (item.fileSize) parts.push(`<span class="mono-tag">${escapeHtml(item.fileSize)}</span>`);
+        if (item.badge) parts.push(`<span class="mono-tag" style="background:var(--accent-soft);color:var(--accent);">${escapeHtml(item.badge)}</span>`);
+        metaHtml = parts.join(' ');
+      } else if (item.type === 'subject') {
+        const parts = [];
+        if (item.levelId) parts.push(`<span class="mono-tag">${escapeHtml(item.levelId.replace('level-', 'الفرقة '))}</span>`);
+        if (item.termId) parts.push(`<span class="mono-tag">${escapeHtml(item.termId.replace('term-', 'الترم '))}</span>`);
+        if (item.sections?.length) parts.push(`<span class="mono-tag">${item.sections.length} قسم</span>`);
+        metaHtml = parts.join(' ');
+      }
+
+      return `
+        <button type="button" class="helper-result-item ${isHighlighted ? 'is-highlighted' : ''}" data-result-index="${index}" role="option" aria-selected="${isHighlighted}" style="--item-accent: ${accent};">
+          <span class="helper-result-icon" aria-hidden="true">${escapeHtml(typeIcons[item.type] || '📄')}</span>
+          <div class="helper-result-content">
+            <div class="helper-result-title">${escapeHtml(item.title)}</div>
+            <div class="helper-result-subtitle">${escapeHtml(item.subtitle)}</div>
+            ${item.description ? `<div class="helper-result-desc">${escapeHtml(item.description)}</div>` : ''}
+            <div class="helper-result-meta">${metaHtml}</div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderResults() {
+      if (!resultsEl) return;
+
+      if (searchResults.length === 0) {
+        resultsEl.innerHTML = `
+          <div class="helper-empty" hidden="">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <p>لا توجد نتائج مطابقة لـ "${escapeHtml(searchInput?.value || '')}"</p>
+          </div>
+        `;
+        return;
+      }
+
+      resultsEl.innerHTML = searchResults.map((item, i) => renderResultItem(item, i)).join('');
+
+      // Bind click events
+      resultsEl.querySelectorAll('.helper-result-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-result-index'), 10);
+          selectResult(idx);
+        });
+      });
+    }
+
+    function selectResult(index) {
+      const item = searchResults[index];
+      if (!item) return;
+
+      // Handle selection based on type
+      if (item.type === 'faq') {
+        showToast(`سؤال: ${item.title}`, 'info');
+      } else if (item.type === 'subject') {
+        // Switch to files view and filter to this subject
+        window.switchView?.('levels');
+        // Could add more specific navigation here
+        showToast(`جاري فتح مادة: ${item.title}`, 'info');
+      } else if (item.type === 'file') {
+        // Open preview modal
+        if (window.openPreviewModal) {
+          window.openPreviewModal({
+            title: item.title,
+            description: item.description,
+            url: item.downloadUrl || item.previewUrl,
+            itemType: item.itemType,
+            pages: item.pages,
+            fileSize: item.fileSize
+          });
+        }
+      }
+      close();
+    }
+
+    function highlightIndex(index) {
+      const maxIndex = searchResults.length - 1;
+      if (maxIndex < 0) return;
+      highlightedIndex = Math.max(0, Math.min(index, maxIndex));
+      renderResults();
+      // Scroll into view
+      const highlighted = resultsEl?.querySelector('.helper-result-item.is-highlighted');
+      highlighted?.scrollIntoView({ block: 'nearest' });
+    }
+
+    function handleKeydown(e) {
+      if (!isOpen) return;
+
+      switch (e.key) {
+        case 'Escape':
+          e.preventDefault();
+          close();
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          highlightIndex(highlightedIndex + 1);
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          highlightIndex(highlightedIndex - 1);
+          break;
+        case 'Enter':
+          e.preventDefault();
+          if (highlightedIndex >= 0) {
+            selectResult(highlightedIndex);
+          }
+          break;
+        case 'Tab':
+          // Let browser handle tab navigation between tabs and input
+          break;
+      }
+    }
+
+    function open() {
+      if (isOpen) return;
+      isOpen = true;
+      panel?.removeAttribute('hidden');
+      trigger?.setAttribute('aria-expanded', 'true');
+      searchInput?.focus();
+      searchInput?.select();
+      document.addEventListener('keydown', handleKeydown);
+      // Re-check AI availability
+      updateAIButton();
+    }
+
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      panel?.setAttribute('hidden', '');
+      trigger?.setAttribute('aria-expanded', 'false');
+      if (searchInput) searchInput.value = '';
+      searchResults = [];
+      highlightedIndex = -1;
+      renderResults();
+      document.removeEventListener('keydown', handleKeydown);
+    }
+
+    function toggle() {
+      if (isOpen) close(); else open();
+    }
+
+    function setTab(tabName) {
+      currentTab = tabName;
+      tabs?.forEach(btn => {
+        const isActive = btn.getAttribute('data-helper-tab') === tabName;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-selected', isActive);
+      });
+      performSearch(searchInput?.value || '');
+    }
+
+    function updateAIButton() {
+      if (!aiBtn) return;
+      const hasEndpoint = typeof window.AI_ENDPOINT === 'string' && window.AI_ENDPOINT.length > 0;
+      aiBtn.disabled = !hasEndpoint;
+      aiBtn.setAttribute('aria-disabled', !hasEndpoint);
+      aiBtn.textContent = hasEndpoint ? 'اسأل الذكاء الاصطناعي' : 'غير متاح';
+      aiBtn.classList.toggle('btn-ghost', !hasEndpoint);
+      aiBtn.classList.toggle('btn-primary', hasEndpoint);
+      if (footer) footer.hidden = false;
+    }
+
+    function handleAIClick() {
+      if (!window.AI_ENDPOINT) return;
+      const query = searchInput?.value?.trim();
+      if (!query) return showToast('اكتب سؤالك أولاً', 'info');
+
+      // Call AI endpoint
+      fetch(window.AI_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, context: 'AbdoHany.Files academic assistant' })
+      })
+        .then(r => r.json())
+        .then(data => {
+          const answer = data?.answer || data?.response || data?.text || 'لا توجد إجابة';
+          showToast(answer, 'info');
+        })
+        .catch(() => showToast('فشل الاتصال بالذكاء الاصطناعي', 'error'));
+    }
+
+    function init() {
+      panel = document.getElementById('helper-widget-panel');
+      trigger = document.getElementById('helper-widget-trigger');
+      searchInput = document.getElementById('helper-search-input');
+      resultsEl = document.getElementById('helper-results');
+      tabs = document.querySelectorAll('.helper-tab');
+      closeBtn = document.getElementById('helper-widget-close-btn');
+      aiBtn = document.getElementById('helper-ai-btn');
+      footer = document.getElementById('helper-widget-footer');
+
+      if (!panel || !trigger || !searchInput || !resultsEl) return;
+
+      // Trigger click
+      trigger?.addEventListener('click', toggle);
+
+      // Close button
+      closeBtn?.addEventListener('click', close);
+
+      // Search input
+      searchInput?.addEventListener('input', (e) => {
+        performSearch(e.target.value);
+      });
+
+      // Tabs
+      tabs?.forEach(btn => {
+        btn.addEventListener('click', () => {
+          setTab(btn.getAttribute('data-helper-tab'));
+        });
+      });
+
+      // AI button
+      aiBtn?.addEventListener('click', handleAIClick);
+
+      // Global Ctrl+K shortcut
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+          e.preventDefault();
+          toggle();
+        }
+      });
+
+      // Click outside to close
+      document.addEventListener('click', (e) => {
+        if (isOpen && !e.target.closest('#helper-widget')) {
+          close();
+        }
+      });
+
+      // Initial AI button state
+      updateAIButton();
+    }
+
+    return { init, open, close, toggle };
+  })();
+
+  // ==========================================================================
   // Bootstrap Application
   // ==========================================================================
   function init() {
     initTheme();
     renderStudyTips();
     updateBookmarkBadges();
+
+    // Atomic total_visits counter (localStorage-based, no live/online component)
+    try {
+      const visits = parseInt(localStorage.getItem(TOTAL_VISITS_KEY) || "0", 10);
+      localStorage.setItem(TOTAL_VISITS_KEY, String(visits + 1));
+    } catch (e) {
+      // ignore
+    }
+
+    // Initialize sound effects module
+    window.SoundFX?.init();
+
+    // Initialize tutorial and helper widget
+    siteTutorial?.init();
+    helperWidget?.init();
 
     if (window.StudyTodo) {
       window.StudyTodo.init({
@@ -1928,6 +2738,9 @@
     document.getElementById("hero-browse-btn")?.addEventListener("click", () => {
       switchView("levels");
     });
+
+    // Notification bell button
+    document.getElementById("notification-bell-btn")?.addEventListener("click", toggleNotificationsDropdown);
 
     document.getElementById("home-open-levels-btn")?.addEventListener("click", () => {
       switchView("levels");
@@ -2027,6 +2840,11 @@
     initPreviewModalEvents();
     initAuthAndProfileModals();
 
+    // Initialize sound effects module
+    if (window.SoundFX) {
+      window.SoundFX.init();
+    }
+
     if (window.StudentAuth) {
       window.StudentAuth.init();
       window.StudentAuth.onAuthStateChanged(() => {
@@ -2041,6 +2859,12 @@
     } else {
       renderHeaderUserWidget();
     }
+
+    // Videos Filter & Search
+    document.getElementById("videos-course-filter")?.addEventListener("change", (e) => {
+      const container = document.getElementById("videos-list");
+      renderVideosSection(container, e.target.value);
+    });
 
     // Initial render
     renderHomeShortcuts();

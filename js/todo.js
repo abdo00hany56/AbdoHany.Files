@@ -40,8 +40,19 @@
       .replace(/'/g, "&#39;");
   }
 
-  function loadTasks() {
+  async function loadTasks() {
     try {
+      if (StudyTodo.syncAdapter && typeof StudyTodo.syncAdapter.pull === "function") {
+        try {
+          const remoteTasks = await StudyTodo.syncAdapter.pull();
+          if (Array.isArray(remoteTasks)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteTasks));
+            return remoteTasks;
+          }
+        } catch (e) {
+          // Fallback to local
+        }
+      }
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return getStarterTasks();
       const parsed = JSON.parse(raw);
@@ -92,7 +103,11 @@
      * تهيئة الوحدة وتحديد حاوية العرض الأساسية أو الإضافية
      */
     init(options = {}) {
-      this.tasks = loadTasks();
+      loadTasks().then(tasks => {
+        this.tasks = tasks;
+        this.renderAll();
+        this.emitStats();
+      });
       this.availableSubjects = Array.isArray(options.subjects)
         ? options.subjects
         : [];
@@ -115,8 +130,9 @@
         }
       }
 
-      this.renderAll();
-      this.emitStats();
+      // renderAll will be called in the loadTasks().then block
+      // this.renderAll();
+      // this.emitStats();
       return this;
     },
 
@@ -246,6 +262,38 @@
       return true;
     },
 
+    /**
+     * تبديل حالة الملف في المهام: لو موجود يتشال، ولو مش موجود يتضاف
+     */
+    toggleTaskFromFile(fileMeta) {
+      if (!fileMeta || !fileMeta.title) return false;
+      const index = this.tasks.findIndex(
+        (t) => t.fileId && t.fileId === fileMeta.id && !t.completed
+      );
+
+      if (index !== -1) {
+        const removed = this.tasks[index];
+        this.tasks.splice(index, 1);
+        if (this.editingId === removed.id) this.editingId = null;
+        this.save();
+        this.renderAll();
+        this.notify(`شِلنا "${fileMeta.title}" من مهامك`, "info");
+        return false;
+      }
+
+      const pagesTag = fileMeta.pages ? `${fileMeta.pages} صفحة` : fileMeta.sectionTitle || "";
+      this.addTask({
+        title: `مذاكرة: ${fileMeta.title}`,
+        subject: fileMeta.subjectName || "",
+        priority: "high",
+        dueDate: "",
+        tag: pagesTag,
+        fileId: fileMeta.id
+      });
+      this.notify(`ضافنا "${fileMeta.title}" لقائمتك`, "success");
+      return true;
+    },
+
     hasActiveTaskForFile(fileId) {
       if (!fileId) return false;
       return this.tasks.some((t) => t.fileId === fileId && !t.completed);
@@ -255,6 +303,11 @@
       const target = this.tasks.find((t) => t.id === id);
       if (!target) return;
       target.completed = !target.completed;
+
+      if (target.completed && window.SoundFX) {
+        window.SoundFX.playTaskComplete();
+      }
+
       this.save();
       this.renderAll();
     },

@@ -63,8 +63,19 @@
     return `${m}:${s}`;
   }
 
-  function loadScores() {
+  async function loadScores() {
     try {
+      if (QuizEngine.syncAdapter && typeof QuizEngine.syncAdapter.pull === "function") {
+        try {
+          const remoteScores = await QuizEngine.syncAdapter.pull();
+          if (remoteScores && typeof remoteScores === "object") {
+            localStorage.setItem(SCORES_STORAGE_KEY, JSON.stringify(remoteScores));
+            return remoteScores;
+          }
+        } catch (e) {
+          // Fallback to local
+        }
+      }
       const raw = localStorage.getItem(SCORES_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
       return parsed && typeof parsed === "object" ? parsed : {};
@@ -112,9 +123,16 @@
         options.container || document.getElementById("quizzes-widget-container");
       this.academicData = options.academicData || global.ACADEMIC_DATA || {};
       this.quizzesData = loadQuizzesData();
-      this.scores = loadScores();
+      loadScores().then(scores => {
+        this.scores = scores;
+        if (!this.session && this.container) {
+          this.render();
+        }
+      });
       this.onNotify =
         typeof options.onNotify === "function" ? options.onNotify : null;
+      this.onQuizComplete =
+        typeof options.onQuizComplete === "function" ? options.onQuizComplete : null;
 
       this.filters.levelId = this.academicData.meta?.defaultLevelId || "level-2";
       this.filters.termId = this.academicData.meta?.defaultTermId || "term-1";
@@ -277,6 +295,7 @@
         currentIndex: 0,
         selectedOption: null,
         submitted: false,
+        hintVisible: false,
         score: 0,
         wrongQuestions: [],
         elapsedSeconds: 0
@@ -324,6 +343,7 @@
         this.session.currentIndex += 1;
         this.session.selectedOption = null;
         this.session.submitted = false;
+        this.session.hintVisible = false;
         this.render();
       } else {
         this.session.finished = true;
@@ -335,6 +355,7 @@
             this.session.questions.length
           );
         }
+        if (this.onQuizComplete) this.onQuizComplete();
         this.render();
       }
     },
@@ -570,6 +591,11 @@
         code: "تتبع مخرجات الكود"
       };
       const letters = ["A", "B", "C", "D", "E"];
+      const questionHints = Array.isArray(q.hints)
+        ? q.hints.map((h) => String(h || "").trim()).filter(Boolean)
+        : q.hint
+          ? [String(q.hint).trim()].filter(Boolean)
+          : [];
 
       this.container.innerHTML = `
         <div class="quiz-runner-card">
@@ -611,6 +637,32 @@
             ${
               q.code
                 ? `<pre class="quiz-code-block" dir="ltr"><code>${highlightCppCode(q.code)}</code></pre>`
+                : ""
+            }
+
+            ${
+              questionHints.length > 0
+                ? `
+              <div class="quiz-hint-wrap">
+                <button type="button" class="btn btn-ghost btn-sm quiz-hint-toggle" id="quiz-hint-toggle-btn">
+                  💡 ${s.hintVisible ? "إخفاء التلميح" : `عرض تلميح (${questionHints.length})`}
+                </button>
+                ${
+                  s.hintVisible
+                    ? `
+                  <div class="quiz-hint-box" role="note">
+                    ${questionHints
+                      .map(
+                        (h, hi) =>
+                          `<div class="quiz-hint-item"><span class="mono-tag">HINT${questionHints.length > 1 ? ` ${hi + 1}` : ""}::</span> <span>${formatInlineCode(h)}</span></div>`
+                      )
+                      .join("")}
+                  </div>
+                `
+                    : ""
+                }
+              </div>
+            `
                 : ""
             }
 
@@ -744,6 +796,12 @@
       document.getElementById("quiz-next-btn")?.addEventListener("click", () => {
         this.nextQuestion();
       });
+
+      document.getElementById("quiz-hint-toggle-btn")?.addEventListener("click", () => {
+        if (!this.session) return;
+        this.session.hintVisible = !this.session.hintVisible;
+        this.render();
+      });
     },
 
     // ========================================================================
@@ -754,6 +812,13 @@
       const total = s.questions.length;
       const percent = Math.round((s.score / total) * 100);
       const wrongCount = s.wrongQuestions.length;
+
+      // Play success sound if score is good (>= 50%)
+      if (percent >= 50 && window.SoundFX) {
+        window.SoundFX.playQuizSuccess();
+      } else if (percent < 50 && window.SoundFX) {
+        window.SoundFX.playError();
+      }
 
       let mastery = { title: "محتاج تراجع شوية كمان", badge: "📚", cls: "mastery-low" };
       if (percent >= 90) mastery = { title: "وحش! ممتاز جداً!", badge: "🏆", cls: "mastery-high" };
@@ -865,5 +930,573 @@
     }
   };
 
+  // ==========================================================================
+  // Quiz Bank Importer (.json, .csv, fixed .txt) + Validation & Templates
+  // ==========================================================================
+  const VALID_TYPES = ["mcq", "tf", "code"];
+  const LETTER_INDEX_MAP = { a: 0, b: 1, c: 2, d: 3, e: 4 };
+
+  function stripBom(text) {
+    return String(text || "").replace(/^\uFEFF/, "");
+  }
+
+  function normalizeType(rawType, code, options) {
+    const t = String(rawType || "").trim().toLowerCase();
+    if (VALID_TYPES.includes(t)) return t;
+    if (t === "true/false" || t === "true_false" || t === "boolean") return "tf";
+    if (code && String(code).trim()) return "code";
+    if (
+      Array.isArray(options) &&
+      options.length === 2 &&
+      options.every((o) => /^(صح|خطأ|true|false)$/i.test(String(o).trim()))
+    ) {
+      return "tf";
+    }
+    return "mcq";
+  }
+
+  function parseHintsList(rawHints, rawSingleHint, rawTakeaway) {
+    const list = [];
+    const pushSplit = (val) => {
+      if (Array.isArray(val)) {
+        val.forEach((v) => pushSplit(v));
+        return;
+      }
+      if (val == null) return;
+      String(val)
+        .split(/\s*\|\s*|\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .forEach((s) => list.push(s));
+    };
+    pushSplit(rawHints);
+    pushSplit(rawSingleHint);
+    if (list.length === 0 && rawTakeaway) {
+      pushSplit(rawTakeaway);
+    }
+    return Array.from(new Set(list));
+  }
+
+  function resolveCorrectIndex(rawCorrect, rawCorrectIndex, options) {
+    if (
+      rawCorrectIndex !== undefined &&
+      rawCorrectIndex !== null &&
+      String(rawCorrectIndex).trim() !== ""
+    ) {
+      const idx = Number(rawCorrectIndex);
+      if (Number.isInteger(idx) && idx >= 0 && idx < options.length) {
+        return idx;
+      }
+      return -1;
+    }
+
+    if (rawCorrect === undefined || rawCorrect === null) return -1;
+    const val = String(rawCorrect).trim();
+    if (!val) return -1;
+
+    // 1. Exact option text match (case-insensitive)
+    const exactIdx = options.findIndex(
+      (opt) => opt.trim().toLowerCase() === val.toLowerCase()
+    );
+    if (exactIdx !== -1) return exactIdx;
+
+    // 2. Letter A-E
+    const lower = val.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(LETTER_INDEX_MAP, lower)) {
+      const idx = LETTER_INDEX_MAP[lower];
+      return idx < options.length ? idx : -1;
+    }
+
+    // 3. 1-based number (1..N)
+    if (/^\d+$/.test(val)) {
+      const num = Number(val);
+      if (num >= 1 && num <= options.length) {
+        return num - 1;
+      }
+      return -1;
+    }
+
+    return -1;
+  }
+
+  function parseCsvRows(text) {
+    const clean = stripBom(text);
+    const rows = [];
+    let row = [];
+    let cell = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      const next = clean[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          cell += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cell);
+          cell = "";
+        } else if (ch === "\r" && next === "\n") {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+          i++;
+        } else if (ch === "\n" || ch === "\r") {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+    }
+
+    if (cell.length > 0 || row.length > 0) {
+      row.push(cell);
+      rows.push(row);
+    }
+
+    return rows.filter((r) => r.some((c) => String(c).trim() !== ""));
+  }
+
+  function parseJSONBank(content) {
+    const parsed = JSON.parse(stripBom(content));
+    let items = [];
+    if (Array.isArray(parsed)) {
+      items = parsed;
+    } else if (parsed && Array.isArray(parsed.questions)) {
+      items = parsed.questions;
+    } else if (parsed && Array.isArray(parsed.quizzes)) {
+      items = parsed.quizzes.flatMap((qz) =>
+        Array.isArray(qz.questions) ? qz.questions : []
+      );
+    } else {
+      throw new Error(
+        "صيغة JSON غير مدعومة: يجب أن يكون الملف مصفوفة أسئلة أو كائناً يحتوي على مصفوفة questions."
+      );
+    }
+
+    return items.map((item, idx) => {
+      if (!item || typeof item !== "object") {
+        return { _rawIndex: idx + 1, prompt: "", options: [], explanation: "" };
+      }
+      let options = [];
+      if (Array.isArray(item.options)) {
+        options = item.options.map((o) => String(o ?? "").trim()).filter(Boolean);
+      } else if (typeof item.options === "string") {
+        options = item.options
+          .split(/\s*\|\s*|\s*;\s*/)
+          .map((o) => o.trim())
+          .filter(Boolean);
+      } else {
+        options = [
+          item.optionA ?? item.option_a ?? item.a,
+          item.optionB ?? item.option_b ?? item.b,
+          item.optionC ?? item.option_c ?? item.c,
+          item.optionD ?? item.option_d ?? item.d,
+          item.optionE ?? item.option_e ?? item.e
+        ]
+          .map((o) => (o == null ? "" : String(o).trim()))
+          .filter(Boolean);
+      }
+
+      return {
+        _rawIndex: idx + 1,
+        type: item.type,
+        prompt: item.prompt ?? item.question ?? item.text ?? item.q ?? "",
+        code: item.code ?? "",
+        options,
+        correctIndex: item.correctIndex,
+        correctAnswer:
+          item.correctAnswer ?? item.answer ?? item.correct ?? undefined,
+        explanation: item.explanation ?? item.explain ?? item.reason ?? "",
+        hints: item.hints,
+        hint: item.hint,
+        takeaway: item.takeaway
+      };
+    });
+  }
+
+  function parseCSVBank(content) {
+    const table = parseCsvRows(content);
+    if (table.length < 2) {
+      throw new Error("ملف CSV فارغ أو لا يحتوي على صفوف بيانات بعد الترويسة.");
+    }
+
+    const headers = table[0].map((h) =>
+      String(h || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[\s-]+/g, "_")
+    );
+
+    const getCol = (row, aliases) => {
+      for (const alias of aliases) {
+        const idx = headers.indexOf(alias);
+        if (idx !== -1 && idx < row.length) {
+          return String(row[idx] ?? "").trim();
+        }
+      }
+      return "";
+    };
+
+    return table.slice(1).map((row, idx) => {
+      const optionsCol = getCol(row, ["options", "choices"]);
+      let options = [];
+      if (optionsCol) {
+        options = optionsCol
+          .split(/\s*\|\s*|\s*;\s*/)
+          .map((o) => o.trim())
+          .filter(Boolean);
+      } else {
+        options = [
+          getCol(row, ["option_a", "optiona", "option_1", "option1", "a"]),
+          getCol(row, ["option_b", "optionb", "option_2", "option2", "b"]),
+          getCol(row, ["option_c", "optionc", "option_3", "option3", "c"]),
+          getCol(row, ["option_d", "optiond", "option_4", "option4", "d"]),
+          getCol(row, ["option_e", "optione", "option_5", "option5", "e"])
+        ].filter(Boolean);
+      }
+
+      const rawCorrectIdx = getCol(row, ["correct_index", "correctindex"]);
+      const rawCorrectAns = getCol(row, [
+        "correct_answer",
+        "correctanswer",
+        "answer",
+        "correct"
+      ]);
+
+      return {
+        _rawIndex: idx + 1,
+        type: getCol(row, ["type", "question_type"]),
+        prompt: getCol(row, ["prompt", "question", "text", "q"]),
+        code: getCol(row, ["code", "snippet"]),
+        options,
+        correctIndex: rawCorrectIdx !== "" ? rawCorrectIdx : undefined,
+        correctAnswer: rawCorrectAns,
+        explanation: getCol(row, ["explanation", "explain", "reason"]),
+        hints: getCol(row, ["hints", "hint"]),
+        takeaway: getCol(row, ["takeaway", "key"])
+      };
+    });
+  }
+
+  function parseTXTBank(content) {
+    const clean = stripBom(content).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const rawBlocks = clean
+      .split(/\n\s*(?:---|===)\s*\n/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    if (rawBlocks.length === 0) {
+      throw new Error("ملف TXT فارغ أو لا يحتوي على أسئلة بصيغة صالحة.");
+    }
+
+    return rawBlocks.map((block, idx) => {
+      const lines = block.split("\n");
+      const item = {
+        _rawIndex: idx + 1,
+        type: "",
+        prompt: "",
+        code: "",
+        options: [],
+        correctAnswer: "",
+        explanation: "",
+        hints: [],
+        takeaway: ""
+      };
+
+      let inCodeBlock = false;
+      const codeLines = [];
+      let lastField = "";
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (inCodeBlock) {
+          if (/^END_CODE\s*$/i.test(trimmed)) {
+            inCodeBlock = false;
+          } else if (
+            /^(?:[A-Ea-e][).]\s+|OPTIONS:|ANSWER:|CORRECT:|EXPLANATION:|EXPLAIN:|HINT:|HINTS:|TAKEAWAY:)/i.test(
+              trimmed
+            )
+          ) {
+            inCodeBlock = false;
+            i--; // re-process this line as a field
+          } else {
+            codeLines.push(line);
+          }
+          continue;
+        }
+
+        if (!trimmed) continue;
+
+        let match;
+        if ((match = trimmed.match(/^TYPE\s*:\s*(.+)$/i))) {
+          item.type = match[1].trim();
+          lastField = "type";
+        } else if ((match = trimmed.match(/^(?:Q|QUESTION)\s*:\s*(.*)$/i))) {
+          item.prompt = match[1].trim();
+          lastField = "prompt";
+        } else if ((match = trimmed.match(/^CODE\s*:\s*(.*)$/i))) {
+          const inline = match[1].trim();
+          if (inline) codeLines.push(inline);
+          inCodeBlock = true;
+          lastField = "code";
+        } else if ((match = trimmed.match(/^OPTIONS\s*:\s*(.+)$/i))) {
+          match[1]
+            .split(/\s*\|\s*|\s*;\s*/)
+            .map((o) => o.trim())
+            .filter(Boolean)
+            .forEach((o) => item.options.push(o));
+          lastField = "options";
+        } else if ((match = trimmed.match(/^[A-Ea-e][).]\s*(.+)$/))) {
+          item.options.push(match[1].trim());
+          lastField = "options";
+        } else if ((match = trimmed.match(/^(?:ANSWER|CORRECT)\s*:\s*(.+)$/i))) {
+          item.correctAnswer = match[1].trim();
+          lastField = "answer";
+        } else if (
+          (match = trimmed.match(/^(?:EXPLANATION|EXPLAIN)\s*:\s*(.*)$/i))
+        ) {
+          item.explanation = match[1].trim();
+          lastField = "explanation";
+        } else if ((match = trimmed.match(/^(?:HINTS|HINT)\s*:\s*(.*)$/i))) {
+          match[1]
+            .split(/\s*\|\s*/)
+            .map((h) => h.trim())
+            .filter(Boolean)
+            .forEach((h) => item.hints.push(h));
+          lastField = "hints";
+        } else if ((match = trimmed.match(/^TAKEAWAY\s*:\s*(.*)$/i))) {
+          item.takeaway = match[1].trim();
+          lastField = "takeaway";
+        } else if (lastField === "prompt") {
+          item.prompt = `${item.prompt}\n${trimmed}`.trim();
+        } else if (lastField === "explanation") {
+          item.explanation = `${item.explanation} ${trimmed}`.trim();
+        }
+      }
+
+      if (codeLines.length > 0) {
+        item.code = codeLines.join("\n").trim();
+      }
+      return item;
+    });
+  }
+
+  function normalizeAndValidate(rawRows) {
+    const baseTs = Date.now().toString(36);
+    const rows = [];
+    const validQuestions = [];
+
+    (rawRows || []).forEach((raw, idx) => {
+      const rowNumber = raw._rawIndex || idx + 1;
+      const errors = [];
+
+      const prompt = String(raw.prompt || "").trim();
+      const code = String(raw.code || "").trim();
+      const options = Array.isArray(raw.options)
+        ? raw.options.map((o) => String(o || "").trim()).filter(Boolean)
+        : [];
+      const type = normalizeType(raw.type, code, options);
+      const explanation = String(raw.explanation || "").trim();
+      const hints = parseHintsList(raw.hints, raw.hint, raw.takeaway);
+      const takeaway = String(raw.takeaway || "").trim();
+      const correctIndex = resolveCorrectIndex(
+        raw.correctAnswer,
+        raw.correctIndex,
+        options
+      );
+
+      if (!prompt) {
+        errors.push("نص السؤال مفقود");
+      }
+      if (options.length < 2) {
+        errors.push("يجب توفير خيارين على الأقل");
+      }
+      if (options.length >= 2 && (correctIndex < 0 || correctIndex >= options.length)) {
+        errors.push("الإجابة الصحيحة مفقودة أو غير مطابقة للخيارات");
+      }
+      if (!explanation) {
+        errors.push("شرح الإجابة مفقود");
+      }
+      if (raw.type && !VALID_TYPES.includes(String(raw.type).trim().toLowerCase())) {
+        errors.push(`نوع السؤال "${raw.type}" غير مدعوم (المتاح: mcq, tf, code)`);
+      }
+
+      const question = {
+        id: `q_imp_${baseTs}_${rowNumber}`,
+        type,
+        prompt,
+        ...(code ? { code } : {}),
+        options,
+        correctIndex: correctIndex >= 0 ? correctIndex : 0,
+        explanation,
+        ...(hints.length > 0 ? { hints, hint: hints[0] } : {}),
+        ...(takeaway ? { takeaway } : {})
+      };
+
+      const valid = errors.length === 0;
+      if (valid) {
+        validQuestions.push(question);
+      }
+
+      rows.push({
+        rowNumber,
+        valid,
+        errors,
+        question,
+        rawCorrectDisplay:
+          correctIndex >= 0 && options[correctIndex]
+            ? options[correctIndex]
+            : String(raw.correctAnswer ?? raw.correctIndex ?? "—")
+      });
+    });
+
+    return {
+      total: rows.length,
+      validCount: validQuestions.length,
+      invalidCount: rows.length - validQuestions.length,
+      rows,
+      validQuestions
+    };
+  }
+
+  const QuizBankImporter = {
+    detectFormat(fileName) {
+      const lower = String(fileName || "").toLowerCase().trim();
+      if (lower.endsWith(".json")) return "json";
+      if (lower.endsWith(".csv")) return "csv";
+      if (lower.endsWith(".txt")) return "txt";
+      return null;
+    },
+
+    parseContent(format, content) {
+      const fmt = String(format || "").toLowerCase().trim();
+      let rawRows;
+      if (fmt === "json") rawRows = parseJSONBank(content);
+      else if (fmt === "csv") rawRows = parseCSVBank(content);
+      else if (fmt === "txt") rawRows = parseTXTBank(content);
+      else throw new Error("صيغة الملف غير مدعومة. استخدم .json أو .csv أو .txt");
+
+      return normalizeAndValidate(rawRows);
+    },
+
+    parseFile(fileName, content) {
+      const fmt = this.detectFormat(fileName);
+      if (!fmt) {
+        throw new Error("امتداد الملف غير مدعوم. الصيغ المتاحة: .json, .csv, .txt");
+      }
+      return this.parseContent(fmt, content);
+    },
+
+    getSampleTemplate(format) {
+      const fmt = String(format || "json").toLowerCase().trim();
+      if (fmt === "json") {
+        return {
+          filename: "quiz-bank-template.json",
+          mime: "application/json;charset=utf-8",
+          content: JSON.stringify(
+            {
+              questions: [
+                {
+                  type: "mcq",
+                  prompt: "ما هي قيمة التعقيد الزمني للبحث الثنائي (Binary Search) في مصفوفة مرتبة؟",
+                  options: ["O(n)", "O(log n)", "O(1)", "O(n log n)"],
+                  correctAnswer: "B",
+                  explanation: "البحث الثنائي يقسم مجال البحث إلى النصف في كل خطوة، لذا تعقيده الزمني O(log n).",
+                  hints: [
+                    "تذكّر أن المصفوفة يجب أن تكون مرتبة مسبقاً.",
+                    "كل مقارنة تستبعد نصف العناصر المتبقية."
+                  ],
+                  takeaway: "Binary Search = O(log n)"
+                },
+                {
+                  type: "code",
+                  prompt: "ما هي المخرجات التي سيطبعها الكود التالي؟",
+                  code: "int x = 5;\nint y = ++x;\ncout << x << \" \" << y;",
+                  options: ["5 5", "5 6", "6 6", "6 5"],
+                  correctIndex: 2,
+                  explanation: "معامل الزيادة القبلي ++x يزيد قيمة x أولاً لتصبح 6 ثم يسندها إلى y.",
+                  hints: ["فرّق بين Pre-increment (++x) و Post-increment (x++)."]
+                }
+              ]
+            },
+            null,
+            2
+          )
+        };
+      }
+
+      if (fmt === "csv") {
+        const csvLines = [
+          "type,prompt,code,option_a,option_b,option_c,option_d,correct_answer,explanation,hints",
+          'mcq,"ما هي بنية البيانات التي تعمل بمبدأ LIFO؟","","Queue","Stack","Linked List","Tree","B","الـ Stack يعتمد على Last-In First-Out حيث آخر عنصر يدخل هو أول عنصر يخرج.","فكّر في كومة الأطباق | آخر عنصر يُضاف هو أول عنصر يُزال"',
+          'tf,"في لغة C++، المصفوفة تبدأ الفهرسة (Indexing) من الرقم 1.","","صح","خطأ","","","B","العبارة خاطئة؛ فهرسة المصفوفات في C++ تبدأ من 0.","أول عنصر هو arr[0]"',
+          'code,"ما ناتج تنفيذ الكود التالي؟","int a = 10, b = 3;\ncout << a % b;","3","1","0","خطأ برمجي","B","معامل باقي القسمة % يرجع باقي قسمة 10 على 3 وهو 1.","المعامل % يحسب Remainder وليس ناتج القسمة"'
+        ];
+        return {
+          filename: "quiz-bank-template.csv",
+          mime: "text/csv;charset=utf-8",
+          content: "\uFEFF" + csvLines.join("\r\n")
+        };
+      }
+
+      const txtLines = [
+        "TYPE: mcq",
+        "Q: أي مما يلي يُستخدم لتحرير الذاكرة المحجوزة بـ new في C++؟",
+        "A) free()",
+        "B) delete",
+        "C) remove()",
+        "D) clear()",
+        "ANSWER: B",
+        "EXPLANATION: في C++ نستخدم delete لتحرير ذاكرة حُجزت عبر new، وdelete[] للمصفوفات الديناميكية.",
+        "HINT: الدالة free() تنتمي للغة C مع malloc() | ابحث عن الكلمة المفتاحية المقابلة لـ new",
+        "---",
+        "TYPE: code",
+        "Q: ما هي مخرجات الكود التالي؟",
+        "CODE:",
+        "for (int i = 0; i < 3; i++) {",
+        '    cout << i << " ";',
+        "}",
+        "END_CODE",
+        "A) 1 2 3",
+        "B) 0 1 2",
+        "C) 0 1 2 3",
+        "D) حلقة لا نهائية",
+        "ANSWER: B",
+        "EXPLANATION: الحلقة تبدأ من i = 0 وتتوقف عند i = 3 لأن الشرط i < 3، فتطبع 0 1 2.",
+        "HINT: الشرط < وليس <=",
+        "---",
+        "TYPE: tf",
+        "Q: الدالة الافتراضية (virtual function) تدعم تعدد الأشكال (Polymorphism) وقت التشغيل.",
+        "A) صح",
+        "B) خطأ",
+        "ANSWER: صح",
+        "EXPLANATION: نعم، الكلمة المفتاحية virtual تفعّل Dynamic Dispatch لاختيار الدالة المناسبة وقت التشغيل.",
+        "HINT: تذكّر الفرق بين Compile-time و Runtime binding"
+      ];
+      return {
+        filename: "quiz-bank-template.txt",
+        mime: "text/plain;charset=utf-8",
+        content: txtLines.join("\r\n")
+      };
+    }
+  };
+
   global.QuizEngine = QuizEngine;
+  global.QuizBankImporter = QuizBankImporter;
 })(window);
