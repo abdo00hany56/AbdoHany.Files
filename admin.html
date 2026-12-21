@@ -842,7 +842,11 @@
       const ORIGINAL_DATA = JSON.parse(JSON.stringify(window.ACADEMIC_DATA || {}));
       const ORIGINAL_QUIZZES = JSON.parse(JSON.stringify(window.QUIZZES_DATA || { quizzes: [] }));
 
-      function loadAppData() {
+      async function loadAppData() {
+        if (window.fetchSiteContent) {
+          const cloud = await window.fetchSiteContent("academic_data");
+          if (cloud && Array.isArray(cloud.subjects)) return cloud;
+        }
         try {
           const saved = localStorage.getItem(CUSTOM_DATA_STORAGE_KEY);
           if (saved) {
@@ -853,7 +857,11 @@
         return JSON.parse(JSON.stringify(ORIGINAL_DATA));
       }
 
-      function loadQuizzesData() {
+      async function loadQuizzesData() {
+        if (window.fetchSiteContent) {
+          const cloud = await window.fetchSiteContent("quizzes_data");
+          if (cloud && Array.isArray(cloud.quizzes)) return cloud;
+        }
         try {
           const saved = localStorage.getItem(CUSTOM_QUIZZES_KEY);
           if (saved) {
@@ -864,10 +872,44 @@
         return JSON.parse(JSON.stringify(ORIGINAL_QUIZZES));
       }
 
-      let appData = loadAppData();
-      let quizzesData = loadQuizzesData();
-      let reviewsData = loadReviews();
-      let videosData = loadVideos();
+      async function loadReviews() {
+        if (window.fetchSiteContent) {
+          const cloud = await window.fetchSiteContent("reviews_data");
+          if (cloud && Array.isArray(cloud.reviews)) return cloud.reviews;
+        }
+        try {
+          const saved = localStorage.getItem(REVIEWS_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.reviews)) return parsed.reviews;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      async function loadVideos() {
+        if (window.fetchSiteContent) {
+          const cloud = await window.fetchSiteContent("videos_data");
+          if (cloud && Array.isArray(cloud.videos)) return cloud.videos;
+        }
+        try {
+          const saved = localStorage.getItem(VIDEOS_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.videos)) return parsed.videos;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      let appData, quizzesData, reviewsData, videosData;
+      (async () => {
+        appData = await loadAppData();
+        quizzesData = await loadQuizzesData();
+        reviewsData = await loadReviews();
+        videosData = await loadVideos();
+        appData = normalizeFileOrders(appData);
+      })();
       let editingFileKey = null; // { subjectId, sectionId, itemId } | null
       let draggingFileKey = null; // { subjectId, sectionId, itemId } | null
 
@@ -888,12 +930,23 @@
         return data;
       }
 
-      appData = normalizeFileOrders(appData);
-
-      function saveAppData() {
+      async function saveAppData() {
         normalizeFileOrders(appData);
+        const data = JSON.stringify(appData);
         try {
-          localStorage.setItem(CUSTOM_DATA_STORAGE_KEY, JSON.stringify(appData));
+          const err = await window.saveSiteContent("academic_data", appData);
+          if (!err) {
+            try {
+              localStorage.setItem(CUSTOM_DATA_STORAGE_KEY, data);
+            } catch (_) {}
+            refreshAllUI();
+            return true;
+          }
+        } catch (err) {
+          console.error("saveAppData cloud error:", err);
+        }
+        try {
+          localStorage.setItem(CUSTOM_DATA_STORAGE_KEY, data);
         } catch (err) {
           showToast("تعذر الحفظ: مساحة التخزين المحلي ممتلئة. قلل الصور المرفوعة أو استخدم روابط URL.", "info");
           return false;
@@ -902,9 +955,22 @@
         return true;
       }
 
-      function saveQuizzesData() {
+      async function saveQuizzesData() {
+        const data = JSON.stringify(quizzesData);
         try {
-          localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(quizzesData));
+          const err = await window.saveSiteContent("quizzes_data", quizzesData);
+          if (!err) {
+            try {
+              localStorage.setItem(CUSTOM_QUIZZES_KEY, data);
+            } catch (_) {}
+            refreshAllUI();
+            return true;
+          }
+        } catch (err) {
+          console.error("saveQuizzesData cloud error:", err);
+        }
+        try {
+          localStorage.setItem(CUSTOM_QUIZZES_KEY, data);
         } catch (err) {
           showToast("تعذر حفظ الاختبارات: مساحة التخزين المحلي ممتلئة.", "info");
           return false;
@@ -913,7 +979,11 @@
         return true;
       }
 
-      function loadReviews() {
+      async function loadReviews() {
+        if (window.fetchSiteContent) {
+          const cloud = await window.fetchSiteContent("reviews_data");
+          if (cloud && Array.isArray(cloud.reviews)) return cloud.reviews;
+        }
         try {
           const saved = localStorage.getItem(REVIEWS_KEY);
           if (saved) {
@@ -924,9 +994,22 @@
         return [];
       }
 
-      function saveReviews(reviews) {
+      async function saveReviews(reviews) {
+        const data = JSON.stringify({ reviews });
         try {
-          localStorage.setItem(REVIEWS_KEY, JSON.stringify({ reviews }));
+          const err = await window.saveSiteContent("reviews_data", { reviews });
+          if (!err) {
+            try {
+              localStorage.setItem(REVIEWS_KEY, data);
+            } catch (_) {}
+            refreshAllUI();
+            return true;
+          }
+        } catch (err) {
+          console.error("saveReviews cloud error:", err);
+        }
+        try {
+          localStorage.setItem(REVIEWS_KEY, data);
         } catch (err) {
           showToast("تعذر حفظ المراجعات: مساحة التخزين المحلي ممتلئة.", "info");
           return false;
@@ -935,7 +1018,11 @@
         return true;
       }
 
-      function loadVideos() {
+      async function loadVideos() {
+        if (window.fetchSiteContent) {
+          const cloud = await window.fetchSiteContent("videos_data");
+          if (cloud && Array.isArray(cloud.videos)) return cloud.videos;
+        }
         try {
           const saved = localStorage.getItem(VIDEOS_KEY);
           if (saved) {
@@ -946,9 +1033,22 @@
         return [];
       }
 
-      function saveVideos(videos) {
+      async function saveVideos(videos) {
+        const data = JSON.stringify({ videos });
         try {
-          localStorage.setItem(VIDEOS_KEY, JSON.stringify({ videos }));
+          const err = await window.saveSiteContent("videos_data", { videos });
+          if (!err) {
+            try {
+              localStorage.setItem(VIDEOS_KEY, data);
+            } catch (_) {}
+            refreshAllUI();
+            return true;
+          }
+        } catch (err) {
+          console.error("saveVideos cloud error:", err);
+        }
+        try {
+          localStorage.setItem(VIDEOS_KEY, data);
         } catch (err) {
           showToast("تعذر حفظ الفيديوهات: مساحة التخزين المحلي ممتلئة.", "info");
           return false;
@@ -1475,7 +1575,7 @@
 
           // Delete file
           filesList.querySelectorAll("[data-del-file]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const secId = btn.getAttribute("data-sec");
               const itemId = btn.getAttribute("data-del-file");
               const sec = subj?.sections?.find((sc) => sc.id === secId);
@@ -1487,7 +1587,7 @@
                 if (editingFileKey && editingFileKey.itemId === itemId) {
                   editingFileKey = null;
                 }
-                saveAppData();
+                await saveAppData();
                 showToast("تم حذف الملف", "info");
               }
             });
@@ -1495,7 +1595,7 @@
 
           // Open inline edit
           filesList.querySelectorAll("[data-edit-file]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const secId = btn.getAttribute("data-sec");
               const itemId = btn.getAttribute("data-edit-file");
               editingFileKey = { subjectId: subj.id, sectionId: secId, itemId };
@@ -1505,7 +1605,7 @@
 
           // Cancel inline edit
           filesList.querySelectorAll("[data-cancel-edit]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               editingFileKey = null;
               renderLists();
             });
@@ -1513,7 +1613,7 @@
 
           // Save inline edit
           filesList.querySelectorAll("[data-inline-edit-form]").forEach((form) => {
-            form.addEventListener("submit", (e) => {
+            form.addEventListener("submit", async (e) => {
               e.preventDefault();
               const itemId = form.getAttribute("data-inline-edit-form");
               const origSecId = form.getAttribute("data-orig-sec");
@@ -1574,13 +1674,13 @@
               }
 
               editingFileKey = null;
-              saveAppData();
+              await saveAppData();
               showToast("تم حفظ تعديلات الملف بنجاح", "success");
             });
           });
 
           // Move Up / Move Down buttons
-          const moveItemInSection = (secId, itemId, delta) => {
+          const moveItemInSection = async (secId, itemId, delta) => {
             const sec = subj?.sections?.find((sc) => sc.id === secId);
             if (!sec || !Array.isArray(sec.items)) return;
             const idx = sec.items.findIndex((it) => it.id === itemId);
@@ -1591,17 +1691,17 @@
             sec.items.forEach((it, i) => {
               it.order = i + 1;
             });
-            saveAppData();
+            await saveAppData();
           };
 
           filesList.querySelectorAll("[data-move-up]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               moveItemInSection(btn.getAttribute("data-sec"), btn.getAttribute("data-move-up"), -1);
             });
           });
 
           filesList.querySelectorAll("[data-move-down]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               moveItemInSection(btn.getAttribute("data-sec"), btn.getAttribute("data-move-down"), 1);
             });
           });
@@ -1638,7 +1738,7 @@
               row.classList.remove("is-drag-over");
             });
 
-            row.addEventListener("drop", (e) => {
+            row.addEventListener("drop", async (e) => {
               e.preventDefault();
               row.classList.remove("is-drag-over");
               if (!draggingFileKey) return;
@@ -1662,7 +1762,7 @@
                 it.order = i + 1;
               });
               draggingFileKey = null;
-              saveAppData();
+              await saveAppData();
               showToast("تم تحديث ترتيب الملفات", "success");
             });
           });
@@ -1685,10 +1785,10 @@
             )
             .join("");
           subjList.querySelectorAll("[data-del-subj]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-subj");
               appData.subjects = (appData.subjects || []).filter((s) => s.id !== id);
-              saveAppData();
+              await saveAppData();
               showToast("تم حذف المادة", "info");
             });
           });
@@ -1714,10 +1814,10 @@
                 .join("")
             : `<p class="muted-text">لا توجد صفحات مخصصة بعد.</p>`;
           cpList.querySelectorAll("[data-del-cp]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-cp");
               appData.customPages = (appData.customPages || []).filter((p) => p.id !== id);
-              saveAppData();
+              await saveAppData();
               showToast("تم حذف الصفحة المخصصة", "info");
             });
           });
@@ -1740,10 +1840,10 @@
             )
             .join("");
           qList.querySelectorAll("[data-del-quiz]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-quiz");
               quizzesData.quizzes = (quizzesData.quizzes || []).filter((q) => q.id !== id);
-              saveQuizzesData();
+              await saveQuizzesData();
               showToast("تم حذف الاختبار", "info");
             });
           });
@@ -1777,17 +1877,17 @@
           schList.innerHTML = [...exRows, ...scRows].join("") || `<p class="muted-text">لا توجد مواعيد مضافة.</p>`;
 
           schList.querySelectorAll("[data-del-exam]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-exam");
               appData.examCountdowns = (appData.examCountdowns || []).filter((x) => x.id !== id);
-              saveAppData();
+              await saveAppData();
             });
           });
           schList.querySelectorAll("[data-del-sch]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-sch");
               appData.schedules = (appData.schedules || []).filter((x) => x.id !== id);
-              saveAppData();
+              await saveAppData();
             });
           });
         }
@@ -1819,10 +1919,10 @@
             : `<p class="muted-text">لا توجد تحديثات منشورة بعد.</p>`;
 
           updatesList.querySelectorAll("[data-del-update]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-update");
               appData.updates = (appData.updates || []).filter((u) => u.id !== id);
-              saveAppData();
+              await saveAppData();
               showToast("تم حذف التحديث", "info");
             });
           });
@@ -1871,10 +1971,10 @@
             : `<p class="muted-text">لا توجد مراجعات بعد.</p>`;
 
           reviewsList.querySelectorAll("[data-del-review]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-review");
               reviewsData = (reviewsData || []).filter((r) => r.id !== id);
-              saveReviews(reviewsData);
+              await saveReviews(reviewsData);
               showToast("تم حذف المراجعة", "info");
             });
           });
@@ -1920,16 +2020,16 @@
             : `<p class="muted-text">لا توجد فيديوهات بعد.</p>`;
 
           videosList.querySelectorAll("[data-del-video]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-del-video");
               videosData = (videosData || []).filter((v) => v.id !== id);
-              saveVideos(videosData);
+              await saveVideos(videosData);
               showToast("تم حذف الفيديو", "info");
             });
           });
 
           videosList.querySelectorAll("[data-reorder-video]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const id = btn.getAttribute("data-reorder-video");
               const idx = videosData.findIndex((v) => v.id === id);
               if (idx === -1) return;
@@ -1937,7 +2037,7 @@
               if (upIdx >= 0 && videosData[upIdx]) {
                 [videosData[idx], videosData[upIdx]] = [videosData[upIdx], videosData[idx]];
                 videosData.forEach((v, i) => v.order = i + 1);
-                saveVideos(videosData);
+                await saveVideos(videosData);
                 showToast("تم ترتيب الفيديو للأعلى", "info");
               }
             });
@@ -1952,7 +2052,7 @@
       function bindForms() {
         // Tabs
         document.querySelectorAll("[data-admin-tab]").forEach((tab) => {
-          tab.addEventListener("click", () => {
+          tab.addEventListener("click", async () => {
             const key = tab.getAttribute("data-admin-tab");
             document.querySelectorAll("[data-admin-tab]").forEach((t) => t.classList.toggle("is-active", t === tab));
             document.querySelectorAll("[data-admin-panel]").forEach((p) => {
@@ -1967,7 +2067,7 @@
         });
 
         // Add File
-        document.getElementById("admin-form-file")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-file")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const subj = (appData.subjects || []).find((s) => s.id === fd.get("subjectId"));
@@ -2007,7 +2107,7 @@
           sec.items.forEach((it, idx) => {
             it.order = idx + 1;
           });
-          if (saveAppData()) {
+          if (await saveAppData()) {
             e.target.reset();
             resetImagePicker(e.target.querySelector("[data-img-picker]"));
             showToast("تمت إضافة الملف بنجاح", "success");
@@ -2015,7 +2115,7 @@
         });
 
         // Add Subject
-        document.getElementById("admin-form-subject")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-subject")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           appData.subjects = appData.subjects || [];
@@ -2033,13 +2133,13 @@
               { id: `sec_${Date.now().toString(36)}_doc`, title: "داتا الدكاترة", type: "داتا الدكاترة", items: [] }
             ]
           });
-          saveAppData();
+          await saveAppData();
           e.target.reset();
           showToast("تمت إضافة المادة بنجاح", "success");
         });
 
         // Add Custom Page
-        document.getElementById("admin-form-custom-page")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-custom-page")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           appData.customPages = appData.customPages || [];
@@ -2052,13 +2152,13 @@
             description: String(fd.get("description") || "").trim(),
             items: []
           });
-          saveAppData();
+          await saveAppData();
           e.target.reset();
           showToast("تم إنشاء الصفحة المخصصة", "success");
         });
 
         // Add Item to Custom Page
-        document.getElementById("admin-form-custom-item")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-custom-item")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const page = (appData.customPages || []).find((p) => p.id === fd.get("pageId"));
@@ -2075,13 +2175,13 @@
             downloadUrl: String(fd.get("previewUrl") || "").trim(),
             updatedAt: new Date().toISOString().slice(0, 10)
           });
-          saveAppData();
+          await saveAppData();
           e.target.reset();
           showToast("تمت إضافة العنصر للصفحة المخصصة", "success");
         });
 
         // Create New Quiz
-        document.getElementById("admin-form-new-quiz")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-new-quiz")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const subj = (appData.subjects || []).find((s) => s.id === fd.get("subjectId"));
@@ -2098,13 +2198,13 @@
             estimatedMinutes: 5,
             questions: []
           });
-          saveQuizzesData();
+          await saveQuizzesData();
           e.target.reset();
           showToast("تم إنشاء الاختبار الجديد", "success");
         });
 
         // Add Quiz Question
-        document.getElementById("admin-form-quiz-question")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-quiz-question")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const targetQuiz = (quizzesData.quizzes || []).find((q) => q.id === fd.get("quizId"));
@@ -2122,13 +2222,13 @@
             explanation: String(fd.get("explanation") || "").trim(),
             takeaway: String(fd.get("takeaway") || "").trim() || undefined
           });
-          saveQuizzesData();
+          await saveQuizzesData();
           e.target.reset();
           showToast("تمت إضافة السؤال للاختبار", "success");
         });
 
         // Add Exam Countdown
-        document.getElementById("admin-form-countdown")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-countdown")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           appData.examCountdowns = appData.examCountdowns || [];
@@ -2139,13 +2239,13 @@
             examDate: String(fd.get("examDate") || ""),
             location: String(fd.get("location") || "").trim()
           });
-          saveAppData();
+          await saveAppData();
           e.target.reset();
           showToast("تمت إضافة عداد الامتحان", "success");
         });
 
         // Add Schedule Row
-        document.getElementById("admin-form-schedule")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-schedule")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           appData.schedules = appData.schedules || [];
@@ -2158,13 +2258,13 @@
             levelId: String(fd.get("levelId") || "level-2"),
             location: String(fd.get("location") || "").trim()
           });
-          saveAppData();
+          await saveAppData();
           e.target.reset();
           showToast("تمت إضافة الموعد للجدول", "success");
         });
 
         // Add Update
-        document.getElementById("admin-form-update")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-update")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           appData.updates = appData.updates || [];
@@ -2177,7 +2277,7 @@
             image: sanitizeImageUrl(fd.get("image")),
             createdAt: new Date().toISOString().slice(0, 10)
           });
-          if (saveAppData()) {
+          if (await saveAppData()) {
             e.target.reset();
             resetImagePicker(e.target.querySelector("[data-img-picker]"));
             showToast("تم نشر التحديث بنجاح", "success");
@@ -2185,19 +2285,19 @@
         });
 
         // Export & Reset buttons
-        document.getElementById("copy-academic-js-btn")?.addEventListener("click", () => {
+        document.getElementById("copy-academic-js-btn")?.addEventListener("click", async () => {
           navigator.clipboard?.writeText(`window.ACADEMIC_DATA = ${JSON.stringify(appData, null, 2)};`).then(() => {
             showToast("تم نسخ كود js/data.js للحافظة", "success");
           });
         });
 
-        document.getElementById("copy-quizzes-js-btn")?.addEventListener("click", () => {
+        document.getElementById("copy-quizzes-js-btn")?.addEventListener("click", async () => {
           navigator.clipboard?.writeText(`window.QUIZZES_DATA = ${JSON.stringify(quizzesData, null, 2)};`).then(() => {
             showToast("تم نسخ كود js/quizzes-data.js للحافظة", "success");
           });
         });
 
-        document.getElementById("reset-all-data-btn")?.addEventListener("click", () => {
+        document.getElementById("reset-all-data-btn")?.addEventListener("click", async () => {
           localStorage.removeItem(CUSTOM_DATA_STORAGE_KEY);
           localStorage.removeItem(CUSTOM_QUIZZES_KEY);
           localStorage.removeItem(REVIEWS_KEY);
@@ -2211,7 +2311,7 @@
         });
 
         // Add Review
-        document.getElementById("admin-form-review")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-review")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           reviewsData = reviewsData || [];
@@ -2223,7 +2323,7 @@
             author: String(fd.get("author") || "").trim() || null,
             createdAt: new Date().toISOString().slice(0, 10)
           });
-          saveReviews(reviewsData);
+          await saveReviews(reviewsData);
           e.target.reset();
           showToast("تمت إضافة المراجعة بنجاح", "success");
         });
@@ -2237,7 +2337,7 @@
         });
 
         // Add Video
-        document.getElementById("admin-form-video")?.addEventListener("submit", (e) => {
+        document.getElementById("admin-form-video")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const url = fd.get("videoUrl");
@@ -2256,7 +2356,7 @@
             duration: String(fd.get("duration") || "").trim() || null,
             order: orderVal > 0 ? orderVal : videosData.length + 1
           });
-          saveVideos(videosData);
+          await saveVideos(videosData);
           e.target.reset();
           e.target.querySelector("input[name='order']").value = "";
           showToast("تمت إضافة الفيديو بنجاح", "success");
@@ -2364,7 +2464,7 @@
 
         // Sample template downloads
         document.querySelectorAll("[data-download-template]").forEach((btn) => {
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", async () => {
             const fmt = btn.getAttribute("data-download-template");
             const tpl = importer.getSampleTemplate(fmt);
             const blob = new Blob([tpl.content], { type: tpl.mime });
@@ -2394,7 +2494,7 @@
         });
 
         // Pasted content
-        document.getElementById("admin-import-parse-paste-btn")?.addEventListener("click", () => {
+        document.getElementById("admin-import-parse-paste-btn")?.addEventListener("click", async () => {
           const text = String(pasteInput?.value || "");
           if (!text.trim()) {
             handleParseError(new Error("الصق محتوى بنك الأسئلة أولاً."));
@@ -2409,13 +2509,13 @@
         });
 
         // Clear preview
-        document.getElementById("admin-import-clear-btn")?.addEventListener("click", () => {
+        document.getElementById("admin-import-clear-btn")?.addEventListener("click", async () => {
           clearPreview();
           if (pasteInput) pasteInput.value = "";
         });
 
         // Save valid questions to selected quiz
-        saveBtn?.addEventListener("click", () => {
+        saveBtn?.addEventListener("click", async () => {
           if (!currentImportResult || currentImportResult.validCount === 0) return;
           const quizId = document.getElementById("admin-import-quiz-select")?.value;
           const targetQuiz = (quizzesData.quizzes || []).find((q) => q.id === quizId);
@@ -2433,7 +2533,7 @@
             targetQuiz.questions = [...(targetQuiz.questions || []), ...toInsert];
           }
 
-          saveQuizzesData();
+          await saveQuizzesData();
           clearPreview();
           if (pasteInput) pasteInput.value = "";
           showToast(`تم استيراد وحفظ ${toInsert.length} سؤال في "${targetQuiz.title}"`, "success");
@@ -2680,7 +2780,7 @@
 
         function bindUsersManagement() {
           // Tab switch for users
-          document.querySelector('[data-admin-tab="users"]').addEventListener("click", () => {
+          document.querySelector('[data-admin-tab="users"]').addEventListener("click", async () => {
             renderUsersList();
           });
 
@@ -2690,7 +2790,7 @@
           });
 
           // Add new user button
-          document.getElementById("admin-add-user-btn")?.addEventListener("click", () => {
+          document.getElementById("admin-add-user-btn")?.addEventListener("click", async () => {
             editingUserId = "";
             document.getElementById("admin-form-user").reset();
             document.getElementById("admin-user-uid").value = "";
@@ -2698,7 +2798,7 @@
           });
 
           // Cancel edit
-          document.getElementById("admin-cancel-user-btn")?.addEventListener("click", () => {
+          document.getElementById("admin-cancel-user-btn")?.addEventListener("click", async () => {
             editingUserId = null;
             document.getElementById("admin-form-user").reset();
             document.getElementById("admin-user-uid").value = "";
@@ -2706,13 +2806,13 @@
           });
 
           // Save user form
-          document.getElementById("admin-form-user")?.addEventListener("submit", (e) => {
+          document.getElementById("admin-form-user")?.addEventListener("submit", async (e) => {
             e.preventDefault();
             saveUserFromForm();
           });
 
           // Purge demo accounts
-          document.getElementById("admin-purge-demo-btn")?.addEventListener("click", () => {
+          document.getElementById("admin-purge-demo-btn")?.addEventListener("click", async () => {
             if (confirm("هل أنت متأكد من مسح جميع الحسابات الوهمية؟ هذه الإجراء لا يُعكس!")) {
               const removed = purgeDemoAccounts();
               showToast(`تم حذف ${removed} حسابًا وهميًا`, "success");

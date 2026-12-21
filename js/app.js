@@ -22,6 +22,8 @@
 
   // Video storage key for lecture videos (abdo_videos_v1)
   const VIDEOS_STORAGE_KEY = "abdo_videos_v1";
+  const CUSTOM_QUIZZES_KEY = "abdohany_files_custom_quizzes_v1";
+  const REVIEWS_KEY = "abdo_reviews_v1";
 
   const TOTAL_VISITS_KEY = "abdohany_files_total_visits_v1";
   const NOTIFICATIONS_READ_KEY = "abdohany_files_notifications_read_v1";
@@ -60,19 +62,73 @@
 
   const ORIGINAL_DATA = JSON.parse(JSON.stringify(window.ACADEMIC_DATA || {}));
 
-  function loadActiveData() {
-    try {
-      const saved = localStorage.getItem(CUSTOM_DATA_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.subjects) && Array.isArray(parsed.levels)) {
-          return parsed;
+  async function fetchFromSupabaseOrFallback(key, fallbackFn) {
+    if (typeof window.fetchSiteContent === 'function') {
+      try {
+        const data = await window.fetchSiteContent(key);
+        if (data && Object.keys(data).length > 0) {
+          return data;
         }
+      } catch (e) {
+        console.warn(`Supabase fetch failed for [${key}], using fallback:`, e);
       }
-    } catch (e) {
-      // fallback to original
     }
-    return JSON.parse(JSON.stringify(ORIGINAL_DATA));
+    return fallbackFn();
+  }
+
+  async function loadActiveData() {
+    return fetchFromSupabaseOrFallback('academic_data', () => {
+      try {
+        const saved = localStorage.getItem(CUSTOM_DATA_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.subjects) && Array.isArray(parsed.levels)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        // fallback to original
+      }
+      return JSON.parse(JSON.stringify(ORIGINAL_DATA));
+    });
+  }
+
+  async function loadVideosData() {
+    const data = await fetchFromSupabaseOrFallback('videos_data', () => {
+      try {
+        const raw = localStorage.getItem(VIDEOS_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        // Support both formats: { videos: [...] } or raw array [...]
+        if (parsed && Array.isArray(parsed.videos)) return parsed;
+        if (Array.isArray(parsed)) return { videos: parsed };
+        return null;
+      } catch (e) {
+        return null;
+      }
+    });
+    // Extract videos array from Supabase/object format
+    if (data && Array.isArray(data.videos)) {
+      return data.videos;
+    }
+    if (Array.isArray(data)) {
+      return data;
+    }
+    return [];
+  }
+
+  async function loadQuizzesData() {
+    return fetchFromSupabaseOrFallback('quizzes_data', () => {
+      const quizzesData = window.QUIZZES_DATA?.quizzes || [];
+      return { quizzes: Array.isArray(quizzesData) ? quizzesData : [] };
+    });
+  }
+
+  async function loadReviewsData() {
+    return fetchFromSupabaseOrFallback('reviews_data', () => {
+      const reviews = (window.ACADEMIC_DATA?.reviews) || [];
+      return Array.isArray(reviews) ? reviews : [];
+    });
   }
 
   function loadBookmarks() {
@@ -85,27 +141,35 @@
     }
   }
 
-  let appData = loadActiveData();
-  let bookmarks = loadBookmarks();
+  let appData = null;
+  let appDataPromise = null;
+  let bookmarks = null;
+  let state = null;
 
-  const state = {
-    activeView: "home", // 'home' | 'levels' | 'todo' | 'leaderboard' | 'more'
-    levelId: ALLOWED_LEVEL_IDS.includes(appData.meta?.defaultLevelId)
-      ? appData.meta.defaultLevelId
-      : "level-2",
-    termId: ALLOWED_TERM_IDS.includes(appData.meta?.defaultTermId)
-      ? appData.meta.defaultTermId
-      : "term-1",
-    activeCategoryPage: "files", // 'files' | 'quizzes' | 'doctors' | customPage.id
-    activeMoreTab: "schedule", // 'schedule' | 'bookmarks' | 'faq' | 'about'
-    subjectFilter: "all",
-    sectionFilter: "all", // 'all' | 'explain' | 'solution'
-    searchQuery: "",
-    searchAllLevels: false,
-    leaderboardLevelFilter: "all",
-    tipIndex: 0,
-    currentPreviewItem: null
-  };
+  let videosData = null;
+  let quizzesData = null;
+  let reviewsData = null;
+
+  function initializeState() {
+    return {
+      activeView: "home", // 'home' | 'levels' | 'todo' | 'leaderboard' | 'more'
+      levelId: ALLOWED_LEVEL_IDS.includes(appData?.meta?.defaultLevelId)
+        ? appData.meta.defaultLevelId
+        : "level-2",
+      termId: ALLOWED_TERM_IDS.includes(appData?.meta?.defaultTermId)
+        ? appData.meta.defaultTermId
+        : "term-1",
+      activeCategoryPage: "files", // 'files' | 'quizzes' | 'doctors' | customPage.id
+      activeMoreTab: "schedule", // 'schedule' | 'bookmarks' | 'faq' | 'about'
+      subjectFilter: "all",
+      sectionFilter: "all", // 'all' | 'explain' | 'solution'
+      searchQuery: "",
+      searchAllLevels: false,
+      leaderboardLevelFilter: "all",
+      tipIndex: 0,
+      currentPreviewItem: null
+    };
+  }
 
   // ==========================================================================
   // Utility Helpers
@@ -316,13 +380,7 @@
   // Lecture Videos Management (abdo_videos_v1)
   // ==========================================================================
   function loadVideos() {
-    try {
-      const raw = localStorage.getItem(VIDEOS_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
-    }
+    return videosData || [];
   }
 
   function saveVideos(videos) {
@@ -452,9 +510,9 @@ window.abdoAuth = {
   getTotalVisits: () => parseInt(localStorage.getItem(TOTAL_VISITS_KEY) || "0", 10)
 };
 
-  // ==========================================================================
-  // Bookmarks Management (🔖 المحفوظات)
-  // ==========================================================================
+// ==========================================================================
+// Bookmarks Management (🔖 المحفوظات)
+// ==========================================================================
   function saveBookmarks() {
     try {
       localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(bookmarks));
@@ -629,13 +687,18 @@ window.abdoAuth = {
     const grid = document.getElementById("home-shortcuts-grid");
     if (!grid) return;
 
-    const activeSubjects = (appData.subjects || []).filter(
+    // Get subjects from appData, or fallback to ORIGINAL_DATA (from js/data.js)
+    const subjects = (appData.subjects && appData.subjects.length > 0)
+      ? appData.subjects
+      : (ORIGINAL_DATA.subjects || []);
+
+    const activeSubjects = subjects.filter(
       (s) => s.levelId === state.levelId && s.termId === state.termId
     );
     const featured =
       activeSubjects.length > 0
         ? activeSubjects.slice(0, 6)
-        : (appData.subjects || []).slice(0, 6);
+        : subjects.slice(0, 6);
 
     if (featured.length === 0) {
       grid.innerHTML = `
@@ -2771,7 +2834,54 @@ window.abdoAuth = {
   // ==========================================================================
   // Bootstrap Application
   // ==========================================================================
-  function init() {
+  async function init() {
+    // Load all data from Supabase before initializing
+    const [academicData, vidData, quizData, revData] = await Promise.all([
+      loadActiveData(),
+      loadVideosData(),
+      loadQuizzesData(),
+      loadReviewsData()
+    ]);
+
+    appData = academicData;
+    videosData = vidData;
+    quizzesData = quizData;
+    reviewsData = revData;
+
+    // Save videos to localStorage for caching
+    if (vidData && vidData.length > 0) {
+      try {
+        localStorage.setItem(VIDEOS_STORAGE_KEY, JSON.stringify(vidData));
+      } catch (e) { /* ignore */ }
+    }
+
+    // Save quizzes to localStorage for caching (must be { quizzes: [...] } format)
+    if (quizData && quizData.quizzes && quizData.quizzes.length > 0) {
+      try {
+        localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(quizData));
+      } catch (e) { /* ignore */ }
+    }
+
+    // Save reviews to localStorage for caching (must be { reviews: [...] } format)
+    if (revData && revData.length > 0) {
+      try {
+        localStorage.setItem(REVIEWS_KEY, JSON.stringify({ reviews: revData }));
+      } catch (e) { /* ignore */ }
+    }
+
+    // Save academic data to localStorage for admin panel access
+    if (academicData && academicData.subjects && academicData.levels) {
+      try {
+        localStorage.setItem(CUSTOM_DATA_STORAGE_KEY, JSON.stringify(academicData));
+      } catch (e) { /* ignore */ }
+    }
+
+    // Initialize bookmarks
+    bookmarks = loadBookmarks();
+
+    // Now initialize state with loaded data
+    state = initializeState();
+
     initTheme();
     renderStudyTips();
     updateBookmarkBadges();
@@ -2815,6 +2925,7 @@ window.abdoAuth = {
       window.QuizEngine.init({
         container: document.getElementById("quizzes-widget-container"),
         academicData: appData,
+        quizzesData: quizzesData,
         onNotify: showToast
       });
     }
@@ -2971,5 +3082,43 @@ window.abdoAuth = {
     syncTodoSubjects();
   }
 
-  document.addEventListener("DOMContentLoaded", init);
+  document.addEventListener("DOMContentLoaded", () => {
+    init().catch(console.error);
+  });
+
+  // Expose state and data for other modules
+  // Use getter to ensure data is loaded
+
+  // Expose appData globally
+  Object.defineProperty(window, 'appData', {
+    get: () => appData,
+    set: (v) => {},
+    configurable: true
+  });
+
+  // Expose quizzesData globally (for QuizEngine)
+  Object.defineProperty(window, 'quizzesData', {
+    get: () => quizzesData,
+    set: (v) => { quizzesData = v; },
+    configurable: true
+  });
+
+  // Expose reviewsData globally
+  Object.defineProperty(window, 'reviewsData', {
+    get: () => reviewsData,
+    set: (v) => { reviewsData = v; },
+    configurable: true
+  });
+
+  // Expose state via Proxy for two-way binding
+  window.appState = new Proxy({}, {
+    get(target, prop) {
+      if (state && prop in state) return state[prop];
+      return undefined;
+    },
+    set(target, prop, value) {
+      if (state) state[prop] = value;
+      return true;
+    }
+  });
 })();

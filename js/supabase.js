@@ -12,6 +12,53 @@ const SUPABASE_ANON_KEY = 'sb_publishable_An6x2aG6kF9u92Hfrz0wKQ_RYdh-Wzt';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// إتاحة الكلاينت والدوال عالمياً للاستخدام في السكربتات العادية
+window.supabaseClient = supabase;
+
+/**
+ * جلب محتوى الموقع من Supabase
+ */
+export async function fetchSiteContent(key) {
+  try {
+    const { data, error } = await supabase
+      .from('site_content')
+      .select('data')
+      .eq('key', key)
+      .single();
+
+    if (error && error.code !== 'PGRST116') { // PGRST116: JSON object requested, but no rows returned
+      console.error(`Error fetching site content [${key}]:`, error);
+      return null;
+    }
+    return data ? data.data : null;
+  } catch (err) {
+    console.error('fetchSiteContent Catch:', err);
+    return null;
+  }
+}
+
+/**
+ * حفظ أو تحديث محتوى الموقع في Supabase
+ */
+export async function saveSiteContent(key, data) {
+  try {
+    const { error } = await supabase
+      .from('site_content')
+      .upsert({ key, data, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+
+    if (error) {
+      console.error(`Error saving site content [${key}]:`, error);
+    }
+    return error;
+  } catch (err) {
+    console.error('saveSiteContent Catch:', err);
+    return err;
+  }
+}
+
+window.fetchSiteContent = fetchSiteContent;
+window.saveSiteContent = saveSiteContent;
+
 export async function initUserSession() {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (session?.user) {

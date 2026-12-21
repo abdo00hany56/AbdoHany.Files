@@ -122,7 +122,7 @@
       this.container =
         options.container || document.getElementById("quizzes-widget-container");
       this.academicData = options.academicData || global.ACADEMIC_DATA || {};
-      this.quizzesData = loadQuizzesData();
+      this.quizzesData = options.quizzesData || loadQuizzesData();
       loadScores().then(scores => {
         this.scores = scores;
         if (!this.session && this.container) {
