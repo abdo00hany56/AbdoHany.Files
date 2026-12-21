@@ -66,7 +66,9 @@
     if (typeof window.fetchSiteContent === 'function') {
       try {
         const data = await window.fetchSiteContent(key);
-        if (data && Object.keys(data).length > 0) {
+        // If Supabase returned an object (even with empty arrays), use it as valid data
+        // Only fall back if data is null, undefined, or not an object
+        if (data !== null && data !== undefined && typeof data === 'object') {
           return data;
         }
       } catch (e) {
@@ -687,10 +689,10 @@ window.abdoAuth = {
     const grid = document.getElementById("home-shortcuts-grid");
     if (!grid) return;
 
-    // Get subjects from appData, or fallback to ORIGINAL_DATA (from js/data.js)
+    // Get subjects from appData; if empty, show empty state
     const subjects = (appData.subjects && appData.subjects.length > 0)
       ? appData.subjects
-      : (ORIGINAL_DATA.subjects || []);
+      : [];
 
     const activeSubjects = subjects.filter(
       (s) => s.levelId === state.levelId && s.termId === state.termId
