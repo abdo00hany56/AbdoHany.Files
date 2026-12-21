@@ -24,7 +24,7 @@ export async function fetchSiteContent(key) {
       .from('site_content')
       .select('data')
       .eq('key', key)
-      .single();
+      .maybeSingle();
 
     if (error && error.code !== 'PGRST116') { // PGRST116: JSON object requested, but no rows returned
       console.error(`Error fetching site content [${key}]:`, error);
@@ -72,7 +72,7 @@ async function ensureProfileExists(user) {
     .from('profiles')
     .select('id')
     .eq('id', user.id)
-    .single();
+    .maybeSingle();
 
   if (!existing && !findErr) {
     await supabase.from('profiles').insert({
@@ -110,7 +110,7 @@ export async function isAdmin() {
     .from('profiles')
     .select('role')
     .eq('id', user.id)
-    .single();
+    .maybeSingle();
   return profile?.role === 'admin';
 }
 
