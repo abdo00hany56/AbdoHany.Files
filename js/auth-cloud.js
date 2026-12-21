@@ -549,7 +549,7 @@ const StudentAuth = {
           const { data, error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
-              redirectTo: window.location.origin + '/auth-callback.html'
+              redirectTo: new URL('auth-callback.html', window.location.href).href
             }
           });
           if (error) throw error;
